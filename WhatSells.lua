@@ -111,6 +111,10 @@ local function saleEvidence(row, personal, regions)
     end
 end
 
+-- Watchlist snapshots freeze the same evidence used by What sells at scan time.
+ns.GetAuctionWatchCandidates = candidates
+ns.SetAuctionWatchEvidence = saleEvidence
+
 local function compare(a, b)
     if a.group ~= b.group then return a.group < b.group end
     if a.rate ~= b.rate then return a.rate > b.rate end

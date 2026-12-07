@@ -64,7 +64,7 @@ ns.CreateFarmHome = function(parent)
     pages.home = home
     return home
 end
-local openers = { next = "OpenNextFarm", craft = "OpenProfessionList", farms = "OpenFarmBrowser", sells = "OpenWhatSells", runs = "OpenRunJournal", mail = "OpenFarmBankMail" }
+local openers = { next = "OpenNextFarm", craft = "OpenProfessionList", farms = "OpenFarmBrowser", sells = "OpenWhatSells", watch = "OpenAuctionWatch", runs = "OpenRunJournal", mail = "OpenFarmBankMail" }
 for key, method in pairs(openers) do
     ns[method] = function()
         if not pages[key] then
@@ -113,7 +113,7 @@ UIParent:SetSize(320, 210)
 window.scripts.OnEvent(window, "DISPLAY_SIZE_CHANGED")
 fitsScreen()
 
-for _, key in ipairs({"next", "craft", "farms", "sells", "runs", "mail", "runs"}) do
+for _, key in ipairs({"next", "craft", "farms", "sells", "watch", "runs", "mail", "runs"}) do
     window.nav[key].scripts.OnClick(window.nav[key])
     assertPage(key)
 end
@@ -384,4 +384,19 @@ sales.scripts.OnEvent(sales,"BAG_UPDATE_DELAYED")
 window.nav.runs.scripts.OnClick()
 window.nav.sells.scripts.OnClick()
 assert(loads==2)
+assert(loadfile("AuctionWatchView.lua"))("ForeverFarmWatch", ns)
+local book
+ns.GetAuctionWatchBook = function() return book end
+ns.CompareAuctionWatch = function() end
+window.nav.watch.scripts.OnClick()
+assertPage("watch")
+local watch = pages.watch
+assert(watch.stamp.text=="No visits yet" and watch.empty:IsShown())
+book = { visits={{id=1,opened=9000,total=3,sampled=1,failed=0,status="Left AH",seller="Seethe",
+    quotes={[3182]={name="Spider's Silk",origin="Recorded loot",levels={{135,4}},units=6,partial=true}}}} }
+ns.RefreshAuctionWatchView()
+assert(watch.rows[1].name.text=="Spider's Silk" and watch.rows[1].qty.text=="4 at low · 6 seen+")
+assert(watch.rows[1].sale.text=="Awaiting ledger")
+watch.search:SetText("cloth")
+assert(watch.empty:IsShown())
 print("Farm workspace passed")

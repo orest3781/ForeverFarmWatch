@@ -1,12 +1,12 @@
 ## Interface: 16001
 ## Title: Forever Farm Watch
 ## Notes: Open Farm Watch from the minimap or /farmwatch to plan a route, track runs, and review payouts.
-## Version: 1.24.0
+## Version: 1.25.0
 ## IconTexture: Interface\Icons\INV_Misc_Herb_07
 ## Category: Auctions
 ## SavedVariables: ForeverFarmWatchDB
 ## SavedVariablesPerCharacter: ForeverFarmWatchCharDB
-## OptionalDeps: TradeSkillMaster, Auctionator, OneForAll
+## OptionalDeps: TradeSkillMaster, Auctionator, OneForAll, DaylightUI_AuctionHouse
 ## AddonCompartmentFunc: ForeverFarmWatch_Toggle
 
 VendorFarms.lua
@@ -61,6 +61,8 @@ WhatSells.lua
 BankMailDraft.lua
 BankMailComposer.lua
 WhatSellsView.lua
+AuctionWatch.lua
+AuctionWatchView.lua
 FarmWorkspace.lua
 FarmLauncher.lua
 PayoutExport.lua

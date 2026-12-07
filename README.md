@@ -10,10 +10,15 @@ Enable **Forever Farm Watch** in the character-select addon list. In game, open 
 
 ## In game
 
+**AH watchlist** starts when you open an auction house with DaylightUI Auction House enabled. Farm Watch looks up recorded loot, farm catalog drops and the item outputs of learned recipes shared by your characters in this market. Log in to each crafter once and open their profession window if the learned book is missing. Short visits keep completed searches. The next visit gives unsearched items first turn.
+
+Each item shows up to three observed unit buyouts with quantities and the total buyout units seen. A plus marks a partial sample. Gear variants share a base item. Hover to see the sale-rate source and whether it qualified at 75% when observed. Choose **Check sales** after collecting auction mail on the bank alt. Farm Watch pairs each resolved auction with one earlier observation of that item for the selected seller, within 24 hours of its known posting time or, when unavailable, its receipt time. Receipt-time matches are approximate. The journal keeps the latest 60 visits within 30 days.
+
 | Command | What you can do |
 | --- | --- |
 | `/farmwatch next` | Compare farm recommendations for your character. |
 | `/farmwatch sells` | Rank recent auction items, eligible bag items, farm drops, or learned craft outputs by sell-through. |
+| `/farmwatch watchlist` | Review AH visits, visible supply, and the bank seller’s realized proceeds, expirations and cancellations. |
 | `/farmwatch farms` | Browse farms, inspect a route, and track a target. |
 | `/farmwatch runs` | Review kills, loot, opening estimates, and realized payouts. |
 | `/farmwatch mail` | Follow farm loot sent to a bank alt and configure auction-stock drafts. |

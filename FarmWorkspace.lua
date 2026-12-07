@@ -8,6 +8,7 @@ local sections = {
     { "craft", "Professions", "INV_Misc_Book_09" },
     { "farms", "Farm catalog", "INV_Misc_Map_01" },
     { "sells", "What sells", "INV_Misc_Coin_01" },
+    { "watch", "AH watchlist", "INV_Misc_Spyglass_03" },
     { "runs", "My runs", "INV_Misc_Book_09" },
     { "mail", "Bank mail", "INV_Letter_15" },
 }
@@ -231,6 +232,7 @@ function ns.OpenFarmWorkspace(key)
     elseif key == "farms" then ns.OpenFarmBrowser()
     elseif key == "next" then ns.OpenNextFarm()
     elseif key == "sells" then ns.OpenWhatSells()
+    elseif key == "watch" then ns.OpenAuctionWatch()
     elseif key == "craft" then ns.OpenProfessionList()
     elseif key == "runs" then ns.OpenRunJournal()
     elseif key == "mail" then ns.OpenFarmBankMail() end
