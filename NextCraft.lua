@@ -103,9 +103,14 @@ local function makePlan(recipe, inventory, bolts, data, liveTier)
         end
     end
     local tool = requiredTool(recipe.s,inventory,data)
+    plan.bagReserve = {}
+    for id, remaining in pairs(available) do
+        plan.bagReserve[id] = (inventory.counts[id] or 0) - remaining
+    end
     if tool then
         local have = inventory.counts[tool] or 0
         local equipped = inventory.equipped[tool]
+        if not equipped then plan.bagReserve[tool] = (plan.bagReserve[tool] or 0) + 1 end
         local row = {id=tool, name=ns.ProfessionItemName(tool), have=have, need=1, missing=(have == 0 and not equipped) and 1 or 0, tool=true, equipped=equipped}
         row.action = equipped and "Reusable tool · equipped" or "Reusable tool · in bags"
         if row.missing > 0 then row.action = "Reusable tool · " .. describeShortage(plan, row, tool, row.name, 1, data) end

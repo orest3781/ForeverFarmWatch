@@ -233,7 +233,7 @@ UnitLevel = function() return 36 end
 C_Timer.NewTicker = function() return {Cancel=function() end} end
 SlashCmdList = {}
 for _, name in ipairs({"Prices","VendorFarms","Opportunities","EventRoutes","FarmRoutes","FarmLocation","Yield","YieldLeveling",
-    "YieldHighLevel","Levels","YieldDetail","RunPayouts","FarmWatch","BankMailView","RunJournal","NextFarmView","FarmHome"}) do
+    "YieldHighLevel","Levels","YieldDetail","RunPayouts","FarmWatch","BankMailDraft","BankMailView","RunJournal","NextFarmView","FarmHome"}) do
     assert(loadfile(name..".lua"))("ForeverFarmWatch",ns)
 end
 local recorded, tracked
@@ -325,6 +325,7 @@ pages.runs.browse.scripts.OnClick()
 assertPage("farms")
 ns.OpenFarmBankMail()
 assert(pages.mail.empty:IsShown())
+assert(pages.mail.minimum.text=="Min. 75%" and pages.mail.bank.text=="Choose bank alt")
 ns.OpenNextFarm()
 assert(pages.next.empty:IsShown() and not pages.next.detail:IsShown())
 local overview = ns.CreateFarmHome(window.content)

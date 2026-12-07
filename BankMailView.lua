@@ -22,6 +22,10 @@ end
 
 local function draw()
     local runs = view == "runs"
+    local options = ns.GetBankDraftOptions()
+    frame.auto:SetText(options.enabled and "Auto-fill on" or "Auto-fill off")
+    frame.bank:SetText(options.name or (options.fromTSM and "Choose bank alt" or "Select recipient"))
+    frame.minimum:SetText(("Min. %d%%"):format(options.minimum))
     frame.runs:SetEnabled(not runs)
     frame.mail:SetEnabled(runs)
     frame.description:SetText(runs and "Select a farm run to compare its matched cash with its opening estimate." or
@@ -106,7 +110,7 @@ end
 local function create()
     frame = CreateFrame("Frame", "ForeverFarmWatchBankMailFrame", UIParent, "BackdropTemplate")
     frame:Hide()
-    frame:SetSize(634, 417)
+    frame:SetSize(634, 486)
     frame:SetPoint("CENTER", UIParent, "CENTER", 0, 8)
     frame:SetFrameStrata("FULLSCREEN_DIALOG")
     frame:SetClampedToScreen(true)
@@ -157,6 +161,13 @@ local function create()
     frame.pages = text(frame, "GameFontHighlightSmall", 81, 375, 43)
     frame.next = button(frame, 130, 369, 55, "Next", function() page = page + 1 draw() end)
     text(frame, "GameFontHighlightSmall", 207, 373, 401, "Check auction mail on the seller, then /reload or switch characters.")
+    text(frame, "GameFontNormal", 16, 409, 592, "Auction stock drafts")
+    local function change(which) ns.ChangeBankDraftOption(which); draw() end
+    frame.auto = button(frame, 15, 432, 103, "Auto-fill", function() change("enabled") end)
+    frame.bank = button(frame, 123, 432, 214, "Choose bank alt", function() change("bank") end)
+    frame.minimum = button(frame, 342, 432, 94, "Min. 75%", function() change("minimum") end)
+    button(frame, 441, 432, 160, "Prepare at mailbox", function() ns.PrepareBankMailDraft() end)
+    text(frame, "GameFontHighlightSmall", 17, 463, 598, "Click the bank name or sale rate to change it. Hold Shift when opening mail to skip one visit.")
     if ns.DockFarmPanel then ns.DockFarmPanel("mail", frame, close)
     else table.insert(UISpecialFrames, frame:GetName()) end
 end

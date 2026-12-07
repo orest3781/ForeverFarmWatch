@@ -779,6 +779,8 @@ SlashCmdList.FOREVERFARMWATCH = function(message)
         ns.OpenRunJournal()
     elseif command == "mail" then
         ns.OpenFarmBankMail()
+    elseif command == "mailfill" then
+        ns.PrepareBankMailDraft()
     elseif command == "next" then
         ns.OpenNextFarm()
     elseif command == "sells" then

@@ -45,6 +45,7 @@ local list = assert(ns.GetTailoringCrafts())
 local vest = list.skill[1]
 assert(vest.recipe.s==8791 and vest.vendorCost==300 and vest.missing==4 and not vest.otherShortage)
 assert(vest.rows[1].action=="Make 1 from 4 Silk Cloth (61 in bags)" and not vest.rows[1].routeID)
+assert(vest.bagReserve[4305]==3 and vest.bagReserve[4306]==4 and vest.bagReserve[2604]==0)
 assert(vest.rows[2].action:find("Buy 2 Red Dye",1,true) and vest.rows[3].action:find("Buy 2 Fine Thread",1,true))
 assert(not lookup(list.ready,8791) and lookup(list.ready,3839) and not lookup(list.skill,3839))
 assert(not lookup(list.all,8772) and lookup(list.all,3855).rows[3].routeID==3182)

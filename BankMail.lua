@@ -95,6 +95,8 @@ local function slots(getItem, getLink, index, limit)
     return list, totals
 end
 
+ns.GetFarmMailItemKey = variant
+
 local function onSend(target, subject)
     -- The native and TSM interfaces both call SendMail. Syndicator also uses
     -- this secure post-hook while the submitted attachments are readable.

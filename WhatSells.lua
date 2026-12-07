@@ -39,27 +39,36 @@ local function public(value)
     return value
 end
 
-local function bagCandidates(add)
+function ns.ReadFarmSellBagSlot(bag, slot)
+    local info = public(C_Container.GetContainerItemInfo(bag, slot))
+    local id = info and public(info.itemID)
+    if not id then return end
+    local ctx = {}
+    if ns.ReadFarmBagSaleContext(ctx, id, bag, slot) and ctx.bound == false and not ctx.quest
+        and not ctx.damaged and ctx.auctionable ~= false then
+        return id, public(info.hyperlink), public(info.stackCount), public(info.isLocked)
+    end
+end
+
+local function bagCandidates(add, stacks)
     local bags = C_Container
     if not (bags and bags.GetContainerNumSlots and bags.GetContainerItemInfo) then return end
     local last = Enum and Enum.BagIndex and Enum.BagIndex.ReagentBag or NUM_BAG_SLOTS or 4
     for bag = 0, last do
         for slot = 1, public(bags.GetContainerNumSlots(bag)) or 0 do
-            local info = public(bags.GetContainerItemInfo(bag, slot))
-            local id = info and public(info.itemID)
+            local id, link, count, locked = ns.ReadFarmSellBagSlot(bag, slot)
             if id then
-                local ctx = {}
-                if ns.ReadFarmBagSaleContext(ctx, id, bag, slot) and ctx.bound == false and not ctx.quest
-                    and not ctx.damaged and ctx.auctionable ~= false then
-                    local link = public(info.hyperlink)
-                    add(id, link and link:match("%[(.-)%]"))
+                add(id, link and link:match("%[(.-)%]"))
+                if stacks and locked == false and link and type(count) == "number" and count > 0 then
+                    stacks[id] = stacks[id] or {}
+                    table.insert(stacks[id], {id=id, link=link, bag=bag, slot=slot, count=count})
                 end
             end
         end
     end
 end
 
-local function candidates(scope, history)
+local function candidates(scope, history, stacks)
     local names = {}
     local function add(id, name)
         if type(id) == "number" and id > 0 then names[id] = names[id] or name or false end
@@ -67,7 +76,7 @@ local function candidates(scope, history)
     if scope == "history" then
         for id in pairs(history) do add(id) end
     elseif scope == "bags" then
-        bagCandidates(add)
+        bagCandidates(add, stacks)
     elseif scope == "farms" then
         for _, target in ipairs(ns.GetFarmCatalog()) do
             if not target.yieldFarm then add(target.itemID, target.name) end
@@ -113,10 +122,10 @@ local function compare(a, b)
     return a.itemID < b.itemID
 end
 
-function ns.GetFarmSellRanking(scope, history, regions)
+function ns.GetFarmSellRanking(scope, history, regions, stacks)
     local rows, pending = {}, {}
     local info = C_Item and C_Item.GetItemInfo or GetItemInfo
-    for id, fallback in pairs(candidates(scope, history)) do
+    for id, fallback in pairs(candidates(scope, history, stacks)) do
         local name, bind, quality
         if info then
             local itemName, _, q, _, _, _, _, _, _, _, _, _, _, binding = info(id)
