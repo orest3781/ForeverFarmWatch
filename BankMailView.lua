@@ -47,9 +47,9 @@ local function draw()
                 widget.detail:SetText(row.farmer .. "  ·  " .. stamp)
                 widget.middle:SetText(("%d in mail  ·  %d held by alts"):format(settled.inTransitUnits or 0, settled.bankHeldUnits or 0))
                 widget.middleDetail:SetText(("%d sold by alts"):format(settled.bankSoldUnits or 0))
-                local rate = report.elapsed > 0 and settled.knownNet * 3600 / report.elapsed or nil
+                local rate, status = ns.FarmPayoutRate(settled, report.elapsed)
                 widget.right:SetText(ns.FormatPayoutMoney(rate))
-                widget.rightDetail:SetText(settled.net == nil and "Confirmed portion" or "Actual so far")
+                widget.rightDetail:SetText(status)
             else
                 local m = row.transfer
                 widget.title:SetText(m.name or ("Item %d"):format(m.itemID))

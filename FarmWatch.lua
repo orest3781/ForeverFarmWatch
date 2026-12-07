@@ -10,6 +10,7 @@ local filters = {
 local window, ticker, selected
 local entries, visible, buttons, tabs = {}, {}, {}, {}
 local page = 1
+local searchWords = {}
 local levelOverride, levelUp
 
 local function playerLevel()
@@ -119,9 +120,21 @@ local function updateBags()
     end
 end
 
+function ns.RefreshCatalogRunAction(live)
+    if not window or not window:IsShown() or not selected then return end
+    local sameItem = ns.GetTrackedItemID() == selected.target.itemID
+    local caption = sameItem and "Stop tracking" or "Track farm"
+    if live then
+        if sameItem then caption = "Finish & untrack"
+        elseif ns.IsSameFarmRoute(live, selected.target.itemID) then caption = "Track this drop"
+        else caption = "Finish & switch" end
+    end
+    window.track:SetText(caption)
+end
+
 local function updateActions()
     if not window or not selected then return end
-    window.track:SetText(ns.GetTrackedItemID() == selected.target.itemID and "Stop tracking" or "Track farm")
+    ns.RefreshCatalogRunAction(ns.GetActiveRouteRun())
     window.map:SetEnabled(ns.CanShowFarmMap(selected.target))
 end
 
@@ -151,7 +164,9 @@ local function drawDetails()
     window.empty:SetShown(selected == nil)
     if not selected then
         local mode = activeLevelMode()
-        if mode == "mine" then
+        if #searchWords > 0 then
+            window.empty:SetText("No matching farms in this view. Clear the search or change the level or category.")
+        elseif mode == "mine" then
             window.empty:SetText("No combat farms in this tab at your level. Choose All levels or another tab.")
         elseif mode == "gathering" then
             window.empty:SetText("No gathering routes in this tab. Choose All levels or another tab.")
@@ -215,7 +230,7 @@ local function drawRows()
                 local model = t.yieldModel or t
                 local value = entry.estimate.perHour
                 row.title:SetText(model.name)
-                row.ask:SetText(value and money(math.floor(value + 0.5)) or "Needs TSM")
+                row.ask:SetText(value and money(math.floor(value + 0.5)) or "Price missing")
                 row.context:SetText(t.zone)
                 row.delta:SetText(("%d kills/hr"):format(entry.estimate.pace))
                 row.delta:SetTextColor(0.78, 0.84, 0.80)
@@ -259,7 +274,7 @@ end
 
 local function selectEntry(entry)
     selected = entry
-    if entry then
+    if entry and #searchWords == 0 then
         ForeverFarmWatchDB.lastItem[ForeverFarmWatchDB.filter] = entry.target.itemID
     end
     drawRows()
@@ -276,7 +291,7 @@ local function applyFilter(key, requestedID)
     db.filter = key
     visible = {}
     local index
-    local wanted = requestedID or db.lastItem[key]
+    local wanted = requestedID or (#searchWords > 0 and selected and selected.target.itemID) or db.lastItem[key]
     local mode, level = activeLevelMode(), playerLevel()
     local caption = mode == "gathering" and "Gathering" or "All levels"
     if mode == "mine" then caption = level and ("My level (%d)"):format(level) or "My level" end
@@ -284,7 +299,7 @@ local function applyFilter(key, requestedID)
     window.levelFilter:SetText(caption)
     local counts = { all = 0, events = 0, anytime = 0, gray = 0, yield = 0 }
     for _, entry in ipairs(entries) do
-        if ns.MatchesFarmLevel(entry.target, mode, level) then
+        if ns.MatchesFarmLevel(entry.target, mode, level) and ns.MatchesFarmSearch(entry.searchText, searchWords) then
             local group = targetGroup(entry.target)
             counts.all = counts.all + 1
             counts[group] = counts[group] + 1
@@ -314,6 +329,12 @@ local function refresh()
     entries = {}
     for _, target in ipairs(ns.GetFarmCatalog()) do
         local entry = { target = target }
+        local route = ns.GetFarmRoute(target)
+        local model = target.yieldModel or target
+        local terms = {target.name, target.zone or "", target.where or "", target.event or "", model.name or "", tostring(target.itemID)}
+        for _, part in ipairs(model.loot or {}) do terms[#terms + 1] = part.name end
+        for _, stop in ipairs(route and route.stops or {}) do terms[#terms + 1] = stop.label end
+        entry.searchText = table.concat(terms, " "):lower()
         if target.yieldFarm or target.yieldModel then entry.estimate = ns.EstimateFarmYield(target) end
         if target.vendorCopper then
             local value, source = ns.GetVendorPrice(target)
@@ -362,7 +383,7 @@ end
 
 local function makeRow(frame, i)
     local row = CreateFrame("Button", nil, frame)
-    row:SetPoint("TOPLEFT", 11, -98 - (i - 1) * 46)
+    row:SetPoint("TOPLEFT", 0, -(i - 1) * 46)
     row:SetSize(287, 45)
     if i % 2 == 1 then block(row, "BACKGROUND", 1, 1, 1, 0.032):SetAllPoints(row) end
     row.selected = block(row, "BORDER", 0.20, 0.43, 0.35, 0.46)
@@ -389,10 +410,11 @@ local function makeRow(frame, i)
     row:SetScript("OnEnter", function(self)
         local target = self.entry and self.entry.target
         local label = target and ns.FarmLevelLabel(target)
-        if not label then return end
+        if not target then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(target.name)
-        GameTooltip:AddLine(label .. "  ·  " .. target.zone, 0.87, 0.88, 0.83)
+        if target.zone then GameTooltip:AddLine(target.zone, 0.87, 0.88, 0.83) end
+        if label then GameTooltip:AddLine(label, 0.87, 0.88, 0.83) end
         GameTooltip:Show()
     end)
     row:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -464,12 +486,12 @@ local function makeDetail(frame)
     window.priceValue:SetPoint("TOPLEFT", askLabel, "BOTTOMLEFT", 0, -4)
     window.marketValue = detail:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     window.marketValue:SetPoint("TOPLEFT", marketLabel, "BOTTOMLEFT", 0, -4)
-    window.track = action(detail, "Track farm", 96, function()
+    window.track = action(detail, "Track farm", 116, function()
         if selected then ns.ToggleTracking(selected.target, showYield(selected)) end
     end)
     window.track:SetPoint("BOTTOMLEFT")
     help(window.track, "Track this farm", "Follow the route and choose when to start recording. You can switch drops at this camp during a run. Leaving the route or stopping tracking finishes the run.")
-    window.map = action(detail, "Show route map", 113, function()
+    window.map = action(detail, "Show route map", 111, function()
         if selected and ns.ShowFarmMap(selected.target) and not ns.HideFarmWorkspace then
             window:Hide()
         end
@@ -482,7 +504,7 @@ local function makeDetail(frame)
     window.map:SetScript("OnHide", function(self)
         if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
     end)
-    local run = action(detail, "Route run", 86, function()
+    local run = action(detail, "Run details", 78, function()
         if selected then ns.OpenRouteRun(selected.target) end
     end)
     run:SetPoint("LEFT", window.map, "RIGHT", 3, 0)
@@ -519,8 +541,6 @@ local function createWindow()
         local cx, cy = UIParent:GetCenter()
         db.x, db.y = x - cx, y - cy
     end)
-    frame:EnableMouseWheel(true)
-    frame:SetScript("OnMouseWheel", function(_, delta) changePage(delta > 0 and -1 or 1) end)
     local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", -4, -4)
     close:SetScript("OnClick", function() frame:Hide() end)
@@ -591,7 +611,12 @@ local function createWindow()
     frame.listValueLabel = ask
     ask:SetPoint("TOPRIGHT", frame, "TOPLEFT", 292, -80)
     ask:SetText("Ask / vs. 14-day")
-    for i = 1, PAGE_SIZE do buttons[i] = makeRow(frame, i) end
+    local list = CreateFrame("Frame", nil, frame)
+    list:SetPoint("TOPLEFT", 11, -98)
+    list:SetSize(287, PAGE_SIZE * 46)
+    list:EnableMouseWheel(true)
+    list:SetScript("OnMouseWheel", function(_, delta) changePage(delta > 0 and -1 or 1) end)
+    for i = 1, PAGE_SIZE do buttons[i] = makeRow(list, i) end
 
     frame.previous = action(frame, "Prev", 64, function() changePage(-1) end)
     frame.previous:SetPoint("BOTTOMLEFT", 15, 13)
@@ -630,6 +655,11 @@ local function createWindow()
         frame.farmNext:Hide()
         ns.DockFarmPanel("farms", frame, close)
     else table.insert(UISpecialFrames, frame:GetName()) end
+    frame.search = ns.CreateFarmSearch(frame, ns.DockFarmPanel and 206 or 133, "Find farm, drop or zone", function(words)
+        searchWords = words
+        applyFilter(db.filter)
+    end)
+    frame.search:SetPoint("TOPLEFT", ns.DockFarmPanel and 281 or 493, ns.DockFarmPanel and -10 or -43)
 end
 
 local function ensureWindow()
@@ -661,6 +691,7 @@ function ns.OpenFarmWatchItem(itemID, preferYield)
     ns.OpenFarmBrowser()
     for _, entry in ipairs(entries) do
         if entry.target.itemID == itemID then
+            if not ns.MatchesFarmSearch(entry.searchText, searchWords) then window.search:SetText("") end
             -- Opening a tracker/map target must still work with a narrower saved level filter.
             if not ns.MatchesFarmLevel(entry.target, ns.GetFarmLevelMode(), playerLevel()) then
                 levelOverride = "all"

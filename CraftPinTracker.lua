@@ -1,5 +1,15 @@
 local _, ns = ...
-local tracker
+local tracker, pinnedPlan
+
+-- Tooltips can reuse the carried-bag observation that drew the shopping list.
+function ns.PinnedReagent(itemID)
+    if not pinnedPlan then return end
+    local need, have = 0, nil
+    for _, row in ipairs(pinnedPlan.rows) do
+        if row.id == itemID then need, have = need + row.need, row.have end
+    end
+    if have then return pinnedPlan.recipe.n, need, have end
+end
 
 local function create()
     local frame = CreateFrame("Button", "ForeverFarmWatchCraftPin", UIParent, "BackdropTemplate")
@@ -16,14 +26,28 @@ local function create()
     frame:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8", edgeFile="Interface\\Buttons\\WHITE8X8", edgeSize=1})
     frame:SetBackdropColor(0.045, 0.075, 0.065, 0.94)
     frame:SetBackdropBorderColor(0.42, 0.36, 0.21, 0.9)
-    frame:SetScript("OnDragStart", frame.StartMoving)
+    local dragged
+    frame:SetScript("OnMouseDown", function() dragged = false end)
+    frame:SetScript("OnDragStart", function(self)
+        dragged = true
+        self:StartMoving()
+    end)
     frame:SetScript("OnDragStop", function(self)
         self:StopMovingOrSizing()
         local x, y = self:GetCenter()
         local cx, cy = UIParent:GetCenter()
-        db.craftPinX, db.craftPinY = x-cx, y-cy
+        if x and y and cx and cy then db.craftPinX, db.craftPinY = x-cx, y-cy end
     end)
-    frame:SetScript("OnClick", function() ns.OpenNextCraft(true) end)
+    frame:SetScript("OnClick", function() if not dragged then ns.OpenNextCraft(true) end end)
+    frame:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText("Pinned craft")
+        GameTooltip:AddLine("Click to view the recipe. Drag to move the shopping list.", 0.87, 0.91, 0.88, true)
+        GameTooltip:Show()
+    end)
+    local function hideTip(self) if GameTooltip:IsOwned(self) then GameTooltip:Hide() end end
+    frame:SetScript("OnLeave", hideTip)
+    frame:SetScript("OnHide", hideTip)
     frame.title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     frame.title:SetPoint("TOPLEFT", 10, -8)
     frame.title:SetWidth(244)
@@ -39,12 +63,14 @@ end
 function ns.RefreshCraftPinTracker()
     local pin = ns.GetCharacterSettings().craftPin
     if not pin then
+        pinnedPlan = nil
         if tracker then tracker:Hide() end
         return
     end
     if not tracker then tracker = create() end
     tracker.title:SetText(pin.name)
     local plan, reason = ns.GetTailoringCraftPlan(pin.spellID)
+    pinnedPlan = plan
     local lines = {}
     if plan then
         for _, row in ipairs(plan.rows) do

@@ -45,6 +45,8 @@ local function enterPin(pin)
     GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
     GameTooltip:SetText(pin.index .. ". " .. stop.label, 1, 0.84, 0.45)
     GameTooltip:AddLine(string.format("%.1f, %.1f", stop.x, stop.y), 1, 1, 1)
+    local current = ns.GetFarmRouteStep(target) == pin.index
+    GameTooltip:AddLine(current and "Current route stop" or "Click to use this stop.", 0.82, 0.86, 0.78)
     GameTooltip:Show()
 end
 
@@ -230,6 +232,7 @@ local function mouseEvent(_, event, button)
         pressed = nil
         if pin and pin == hovered and pin:IsVisible() and pin:IsMouseOver() and target and ns.SetFarmRouteStep then
             ns.SetFarmRouteStep(target, pin.index)
+            if hovered == pin and route and target then enterPin(pin) end
         end
     end
 end

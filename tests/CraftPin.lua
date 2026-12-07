@@ -99,10 +99,12 @@ ns.OpenNextCraft = function(focus) openedPin = focus end
 assert(loadfile("CraftPinTracker.lua"))("ForeverFarmWatch",ns)
 ns.SetCraftPin(recipe)
 assert(widget.visible and widget.body.text=="Waiting for your carried bags.")
-plan={rows={{name="Blue Dye",have=1,need=2,missing=1,action="Buy 1 Blue Dye"}}}
+plan={recipe=recipe,rows={{id=6260,name="Blue Dye",have=1,need=2,missing=1,action="Buy 1 Blue Dye"}}}
 fire("BAG_UPDATE_DELAYED")
 flush()
 assert(widget.title.text==recipe.n and widget.body.text:find("Buy 1 Blue Dye",1,true))
+local project, need, have = ns.PinnedReagent(6260)
+assert(project=="Azure Silk Cloak" and need==2 and have==1 and not ns.PinnedReagent(100))
 widget.scripts.OnClick()
 assert(openedPin)
 plan.rows[1].missing=0
@@ -110,5 +112,5 @@ fire("BAG_UPDATE_DELAYED")
 flush()
 assert(widget.body.text:find("Ready to craft",1,true))
 ns.SetCraftPin(nil)
-assert(not widget.visible)
+assert(not widget.visible and not ns.PinnedReagent(6260))
 print("Cloak shopping refresh, interrupted casts, deduplication, skill gain, reload and character scope passed")

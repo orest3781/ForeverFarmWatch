@@ -94,12 +94,12 @@ local function draw()
             local partial = ranked and entry.partial or (entry.unknownItems or 0) > 0
             if ranked and payouts then
                 partial = not entry.cashSettled
-                row.rate:SetText(ns.FormatPayoutMoney(entry.cashPerHour) .. (partial and "*" or ""))
+                row.rate:SetText(entry.hasObservedCash and entry.cashPerHour and (ns.FormatPayoutMoney(entry.cashPerHour) .. (partial and "*" or "")) or "Pending")
             elseif payouts then
                 local settled = settlements.byRunID[entry.runID]
-                partial = not settled or settled.net == nil
-                local cash = settled and entry.elapsed > 0 and settled.knownNet * 3600 / entry.elapsed
-                row.rate:SetText(ns.FormatPayoutMoney(cash) .. (partial and "*" or ""))
+                local cash, status = ns.FarmPayoutRate(settled, entry.elapsed)
+                partial = status ~= "Settled"
+                row.rate:SetText(cash and (ns.FormatPayoutMoney(cash) .. (partial and "*" or "")) or status)
             else
                 row.rate:SetText((partial and amount and "≥ " or "") .. ns.FormatMoney(amount and math.floor(amount + 0.5)))
             end
@@ -109,13 +109,14 @@ local function draw()
         end
     end
     journal.empty:SetShown(#entries == 0)
-    local emptyText = "Choose a farm, open Route run and click Start run. Your finished runs will appear here."
+    local emptyText = "Choose a farm and open Run details to start recording. Your finished runs will appear here."
     if ranked and sameLevelOnly then
         emptyText = "No timed runs here at your current level. Choose All run levels to include earlier runs."
     elseif ranked then
         emptyText = "No measured routes match this view. Finish a timed run or change the route filter."
     end
     journal.empty:SetText(emptyText)
+    journal.browse:SetShown(#entries == 0)
     journal.hint:SetText(payouts and (anyPartial and "* Cash to date. Some stock or attribution is still open." or "Click a run to review its payouts.") or
         anyPartial and (ranked and "Partly priced routes rank last. ≥ shows their known value." or "≥ shows the known value. Some loot has no price.") or
         (#entries > 0 and "Click a row to review its loot." or ""))
@@ -232,6 +233,7 @@ local function createJournal()
     end
     journal.empty = label(journal, "GameFontHighlight", 32, 185, 574)
     journal.empty:SetJustifyH("CENTER")
+    journal.browse = button(journal, "Browse farms", 263, 222, 116, function() ns.OpenFarmBrowser() end)
     journal.prev = button(journal, "Prev", 15, 385, 56, function() page = page - 1 draw() end)
     journal.pages = label(journal, "GameFontHighlightSmall", 81, 391, 60)
     journal.next = button(journal, "Next", 143, 385, 56, function() page = page + 1 draw() end)

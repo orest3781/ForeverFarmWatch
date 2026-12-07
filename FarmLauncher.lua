@@ -1,3 +1,4 @@
+local _, ns = ...
 local events = CreateFrame("Frame")
 local button, angle, lastX, lastY
 local dragged
@@ -77,6 +78,14 @@ local function create()
     button:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:SetText("Farm Watch")
+        local run = ns.GetActiveRouteRun and ns.GetActiveRouteRun()
+        if run then
+            GameTooltip:AddLine(("Recording %s · %s"):format(run.name, ns.FormatRunTime(run.elapsed)), 0.70, 0.91, 0.84, true)
+        end
+        local db = ns.GetCharacterSettings and ns.GetCharacterSettings()
+        if db and db.craftPin then
+            GameTooltip:AddLine("Pinned craft: " .. db.craftPin.name, 1, 0.84, 0.55, true)
+        end
         GameTooltip:AddLine("Click to open or close Farm Watch.", 1, 1, 1)
         if onMinimap() then GameTooltip:AddLine("Drag to move around the minimap.", 0.70, 0.88, 0.80) end
         GameTooltip:Show()

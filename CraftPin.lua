@@ -59,6 +59,7 @@ end
 local function finishWindow(acceptUnchanged)
     sampleAfter(acceptUnchanged)
     settling = nil
+    if ns.RefreshCraftPinButton then ns.RefreshCraftPinButton() end
 end
 
 local function complete(db, pin, guid)

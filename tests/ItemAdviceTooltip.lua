@@ -57,7 +57,11 @@ Item = {CreateFromItemID = function(_, value)
     assert(value == id)
     return {ContinueOnItemLoad = function(_, fn) pendingLoad = fn end}
 end}
-local function loadHooks() assert(loadfile("ItemAdviceTooltip.lua"))("ForeverFarmWatch", {GetItemSaleAdvice = answer}) end
+local stock
+local function pinned(itemID)
+    if stock and itemID == id then return "Azure Silk Cloak", 2, stock end
+end
+local function loadHooks() assert(loadfile("ItemAdviceTooltip.lua"))("ForeverFarmWatch", {GetItemSaleAdvice = answer, PinnedReagent=pinned}) end
 loadHooks()
 local data = {id = id, hyperlink = link, lines = {{type = 11, price = 157}}}
 tip.primary, tip.link = data, link
@@ -81,6 +85,17 @@ assert(reads == 3 and #tip.rows == 3)
 -- Rich panels may also append foreign rows after this one.
 tip:AddLine("Foreign addon note"); callback(tip, data)
 assert(reads == 3 and #tip.rows == 4)
+stock = 2
+tip:clear(); callback(tip, data)
+assert(tip.rows[2]:find("Keep") and tip.rows[2]:find("Azure Silk Cloak") and not tip.rows[2]:find("Try AH"))
+stock = 5
+tip:clear(); callback(tip, data)
+assert(tip.rows[2]:find("Try AH (spare)",1,true) and tip.rows[2]:find("3 spare"))
+tip:clear(); tip.processingInfo = {getterName="GetHyperlink", getterArgs={link}}
+callback(tip, data)
+assert(not tip.rows[2]:find("Azure Silk Cloak"))
+stock = nil
+tip.processingInfo = {getterName="GetBagItem",getterArgs={0,4}}
 
 tip:clear()
 quest.questID, row.isBound, row.hasNoValue, row.stackCount = 99, true, true, 8

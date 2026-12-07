@@ -163,9 +163,27 @@ local function append(tip, data)
     local ctx = context(tip, data, id)
     if not ctx then return end
     local verdict, detail = ns.GetItemSaleAdvice(key, ctx)
+    local suffix = ""
+    local bagIDs = Enum and Enum.BagIndex or {}
+    if ns.PinnedReagent and ctx.bag and (ctx.bag >= 0 and ctx.bag <= 4 or ctx.bag == bagIDs.ReagentBag or ctx.bag == bagIDs.Keyring) then
+        local craft, need, have = ns.PinnedReagent(id)
+        if craft then
+            if have <= need then
+                verdict, detail = "Keep", ("%s · %d / %d in bags"):format(craft, have, need)
+            else
+                local reserve = ("Keep %d for %s · %d spare in bags"):format(need, craft, have - need)
+                if verdict then
+                    detail = reserve .. (detail and detail ~= "" and ("\n" .. detail) or "")
+                    if verdict ~= "Keep" then suffix = " (spare)" end
+                else
+                    verdict, detail = "Keep", reserve
+                end
+            end
+        end
+    end
     if not verdict then waitForItem(tip, id); return end
     pending[tip] = nil
-    local text = "Farm Watch  " .. (colors[verdict] or "|cffffdc96") .. verdict .. "|r"
+    local text = "Farm Watch  " .. (colors[verdict] or "|cffffdc96") .. verdict .. suffix .. "|r"
     if detail and detail ~= "" then text = text .. "  ·  " .. detail end
     tip:AddLine(text, 0.82, 0.82, 0.76, true)
     painted[tip] = { key = key, index = call(tip.NumLines, tip), text = text }

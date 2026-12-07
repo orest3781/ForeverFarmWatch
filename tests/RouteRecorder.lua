@@ -38,6 +38,15 @@ client.combat = true
 client.clock = client.clock + 20
 kill(pet, 4005, "Creeper1")
 local first = assert(ns.GetActiveRouteRun(), "pet's qualifying kill should start the run")
+client.combat = true
+click(card.fold)
+assert(card.compactStatus:IsShown() and card.compactStatus.text:find("Recording") and not card.routeControls:IsShown())
+assert(ns.GetActiveRouteRun().runID == first.runID and not ForeverFarmWatchCharDB.hideFarmTargets)
+client.combat = false
+fire("PLAYER_REGEN_ENABLED")
+assert(not ForeverFarmWatchTargets:IsShown())
+click(card.fold)
+assert(card.routeControls:IsShown() and ForeverFarmWatchTargets:IsShown() and ns.GetActiveRouteRun().runID == first.runID)
 assert(first.startMode == "firstKill" and first.killFilter and first.kills == 1 and first.allKills == 1)
 assert(first.elapsed == 0 and first.totalUnits == 0 and not first.lastLoot)
 assert(not ns.GetArmedRouteID())

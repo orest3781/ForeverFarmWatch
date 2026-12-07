@@ -39,6 +39,19 @@ function ns.FormatMoney(copper)
     return ("%dc"):format(copper)
 end
 
+-- Return an hourly figure only after there is a cash outcome to display.
+function ns.FarmPayoutRate(payout, elapsed)
+    if not payout or type(payout.knownNet) ~= "number" then return nil, "Matching pending" end
+    if not elapsed or elapsed <= 0 then return nil, "No timed duration" end
+    local open = (payout.remainingUnits or 0) > 0
+    local observed = payout.knownNet ~= 0 or (payout.attributedUnits or 0) > 0 or (payout.matchedFeeEvents or 0) > 0
+    if not observed and (open or payout.net == nil) then
+        return nil, payout.net == nil and "Matching pending" or "Awaiting sales"
+    end
+    local status = payout.net == nil and "Confirmed portion" or open and "Cash so far" or "Settled"
+    return payout.knownNet * 3600 / elapsed, status
+end
+
 function ns.GetVendorPrice(target)
     if type(target) ~= "table" or type(target.itemID) ~= "number" then return nil end
     local getInfo = C_Item and C_Item.GetItemInfo or GetItemInfo

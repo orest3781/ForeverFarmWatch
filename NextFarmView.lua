@@ -194,6 +194,7 @@ local function drawDetail()
     d:SetShown(e ~= nil)
     if not e then drawSales() return end
     local target, route = e.target, ns.GetFarmRoute(e.target)
+    d.run:SetEnabled(route ~= nil)
     local labels = { role(e) or "Eligible route" }
     if e == result.untriedPick and e == result.best then labels[#labels + 1] = "Best untried" end
     if e == result.eventPick and role(e) ~= "Event prep" then labels[#labels + 1] = "Event prep" end
@@ -209,7 +210,7 @@ local function drawDetail()
         local focus = e.focusSale
         local name = focus.name or e.target.name
         d.compare:SetText(name .. " each     Expected " .. money(focus.perHour) .. "   ·   Gross " .. money(e.unitPrice))
-    elseif e.measured and e.measured.cashPerHour ~= nil then
+    elseif e.measured and e.measured.hasObservedCash and e.measured.cashPerHour ~= nil then
         local m = e.measured
         d.compare:SetText(e.usedCash and ("Expected   " .. saleRate(e)) or
             ("Cash so far   %s / hr  ·  %d/%d runs settled"):format(ns.FormatPayoutMoney(m.cashPerHour), m.closedRuns, m.runs))
@@ -487,7 +488,7 @@ local function createPanel()
         ns.OpenFarmWatchItem(target.itemID, target.yieldModel or target.yieldFarm)
         if not ns.ActivateFarmWorkspacePage and ForeverFarmWatchFrame then ForeverFarmWatchFrame:Raise() end
     end)
-    d.run = button(d, "Route run", 129, 406, 100, function()
+    d.run = button(d, "Run details", 129, 406, 100, function()
         if not ns.ActivateFarmWorkspacePage then panel:Hide() end
         ns.OpenRouteRun(selected.target, selected.paceSample and selected.pace or nil)
     end)

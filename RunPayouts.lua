@@ -60,8 +60,9 @@ local function draw()
     frame.switchEstimate:SetShown(hasBoth and true or false)
     frame.switchEstimate:SetText(showGross and "Use expected sales" or "Use gross estimate")
     local title, expected, known, basis = opening(selected)
-    frame.actualTitle:SetText(run.net ~= nil and "Actual cash so far / hr" or "Actual / hr pending")
-    frame.actual:SetText(money(factor and run.net and run.net * factor or nil))
+    local cashRate, status = ns.FarmPayoutRate(run, selected.elapsed)
+    frame.actualTitle:SetText(run.net ~= nil and "Actual cash so far / hr" or "Confirmed cash / hr")
+    frame.actual:SetText(cashRate and money(cashRate) or status)
     frame.estimateTitle:SetText(title)
     frame.estimate:SetText((expected == nil and known ~= nil and "≥ " or "") .. money(expected or known))
     local hasOutcome = run.attributedUnits > 0 or run.matchedFeeEvents > 0 or run.totalUnits == 0
@@ -73,7 +74,7 @@ local function draw()
         money(run.coin), money(run.auctionCopper), money(run.vendorCopper)))
     local unknown = run.unresolvedFeeEvents > 0 and (" + unknown (%d)"):format(run.unresolvedFeeEvents) or ""
     frame.fees:SetText(("Lost deposits  %s%s      Confirmed cash  %s      Confirmed / hr  %s"):format(
-        money(run.lostDeposits), unknown, money(run.knownNet), money(factor and run.knownNet * factor)))
+        money(run.lostDeposits), unknown, money(run.knownNet), money(cashRate)))
     local notes = {}
     if run.ambiguous or (run.provisionalUnits or 0) > 0 or (run.provisionalLostDeposits or 0) > 0 then
         notes[#notes + 1] = ("Unconfirmed allocation: %s receipts, %s lost deposits."):format(

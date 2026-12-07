@@ -3,7 +3,10 @@ local methods = {}
 for _, name in ipairs({"SetColorTexture", "SetTexture", "SetTexCoord", "SetTextColor", "SetAllPoints", "SetWidth",
     "SetHeight", "SetBackdropColor", "SetBackdropBorderColor", "SetClampedToScreen", "SetMovable", "EnableMouse",
     "RegisterForDrag", "SetHighlightTexture", "StartMoving", "StopMovingOrSizing", "RegisterEvent",
-    "UnregisterAllEvents", "ClearAllPoints", "Raise", "SetJustifyH", "SetJustifyV", "SetWordWrap"}) do
+    "UnregisterAllEvents", "ClearAllPoints", "Raise", "SetJustifyH", "SetJustifyV", "SetWordWrap",
+    "SetAutoFocus","SetTextInsets","SetMaxLetters","ClearFocus","EnableMouseWheel","SetFontObject",
+    "SetNumeric","SetStatusBarTexture","SetStatusBarColor","SetMinMaxValues","SetValue","SetFrameLevel",
+    "SetStartPoint","SetEndPoint","SetThickness","SetVertexColor","UnregisterEvent"}) do
     methods[name] = function() end
 end
 
@@ -18,7 +21,14 @@ function methods:GetHeight() return self.height end
 function methods:SetScale(scale) self.scale = scale end
 function methods:SetParent(parent) self.parent = parent end
 function methods:GetName() return self.name end
-function methods:SetText(value) self.text = value end
+function methods:HasFocus() return false end
+function methods:GetFrameLevel() return 10 end
+function methods:CreateLine() return CreateFrame("Line", nil, self) end
+function methods:SetText(value)
+    self.text = value
+    if self.scripts.OnTextChanged then self.scripts.OnTextChanged(self) end
+end
+function methods:GetText() return self.text or "" end
 function methods:SetEnabled(value) self.enabled = value end
 function methods:SetBackdrop(value) self.backdrop = value end
 function methods:IsShown() return self.shown end
@@ -83,6 +93,14 @@ end
 ns.ToggleFarmWorkspace()
 local window = ForeverFarmWatchWorkspace
 assertPage("home")
+assert(window.source:GetText() == "No auction source")
+Auctionator = {API = {v1 = {GetAuctionPriceByItemID = function() end}}}
+window.scripts.OnEvent(window, "PLAYER_LEVEL_UP", 20)
+assert(window.source:GetText() == "Auctionator loaded")
+TSM_API = {GetCustomPriceValue = function() end}
+window.scripts.OnEvent(window, "PLAYER_LEVEL_UP", 20)
+assert(window.source:GetText() == "TSM loaded")
+TSM_API, Auctionator = nil, nil
 local function fitsScreen()
     local scale = window.scale
     local dx, dy = window.point[4] * scale, window.point[5] * scale
@@ -120,6 +138,7 @@ ns.DockFarmPanel = function(key, frame, close)
     dock(key, frame, close)
     pages[key] = frame
 end
+assert(loadfile("FarmSearch.lua"))("ForeverFarmWatch", ns)
 assert(loadfile("NextCraftView.lua"))("ForeverFarmWatch", ns)
 assert(loadfile("Routes.lua"))("ForeverFarmWatch", ns)
 ns.SetCraftPin = function(recipe)
@@ -154,7 +173,97 @@ card.scripts.OnEvent(card, "BAG_UPDATE_DELAYED")
 assert(card.detail.rows[1].count.text=="4 / 4" and not route:IsShown())
 card.filters[2].scripts.OnClick()
 assert(card.detail.name.text=="Bolt of Silk Cloth")
+card.detail.pin.scripts.OnClick()
+card.filters[3].scripts.OnClick()
+card.search:SetText("vEsT")
+assert(card.detail.name.text=="Crimson Silk Vest" and card.detail.pin.text=="Replace pin")
+card.search:SetText("%[")
+assert(not card.detail:IsShown() and card.empty.text:find("No matching recipes"))
+card.pinJump.scripts.OnClick()
+assert(card.search:GetText()=="" and card.detail.name.text=="Bolt of Silk Cloth")
+card.search:SetText("Cloth silk")
+assert(card.recipes[1]:IsShown() and card.recipes[2]:IsShown())
+card.search.scripts.OnEscapePressed(card.search)
 ns.GetTailoringCrafts = function() return nil, "Waiting for your carried bags." end
 card.scripts.OnEvent(card, "BAG_UPDATE_DELAYED")
 assert(card.empty.text=="Waiting for your carried bags." and not card.detail:IsShown())
+assert(card.clearPin:IsShown())
+card.clearPin.scripts.OnClick()
+assert(not ns.GetCharacterSettings().craftPin)
+ns.GetCharacterSettings().craftReceipts = {{name="Azure Silk Cloak",beforeRank=153,afterRank=154}}
+ns.RefreshCraftPinButton()
+assert(card.receipt:IsShown() and card.receipt.text:find("153 → 154",1,true))
+
+-- Navigate the actual catalog, run and mail pages with no market data.
+GameTooltip = {IsOwned=function() return false end, Hide=function() end}
+UnitLevel = function() return 36 end
+C_Timer.NewTicker = function() return {Cancel=function() end} end
+SlashCmdList = {}
+for _, name in ipairs({"Prices","VendorFarms","Opportunities","EventRoutes","FarmRoutes","Yield","YieldLeveling",
+    "YieldHighLevel","Levels","YieldDetail","RunPayouts","FarmWatch","BankMailView","RunJournal","NextFarmView","FarmHome"}) do
+    assert(loadfile(name..".lua"))("ForeverFarmWatch",ns)
+end
+local recorded, tracked
+ns.GetActiveRouteRun = function() return recorded end
+ns.GetTrackedItemID = function() return tracked end
+ns.GetTrackedFarmTarget = function() return nil end
+ns.GetArmedRouteID = function() return nil end
+ns.CanShowFarmMap = function() return false end
+ns.IsSameFarmRoute = function(run,id) return run and run.itemID==id end
+ns.GetMeasuredRouteRanks = function() return {} end
+ns.GetFarmBankAccount = function() return nil end
+ns.GetRouteRunHistory = function() return {} end
+ns.GetRouteHistoryRevision = function() return 0 end
+ns.GetFarmRecommendations = function() return {rows={},level=36} end
+ns.FormatRunTime = function() return "20:00" end
+ns.OpenFarmBrowser()
+local catalog = pages.farms
+catalog.search:SetText("sToNeTaLon SpiDer")
+assert(catalog.detail:IsShown() and not catalog.empty:IsShown())
+catalog.search:SetText("[absent]")
+assert(catalog.empty:IsShown() and not catalog.detail:IsShown())
+ns.OpenFarmWatchItem(3182)
+assert(catalog.detail:IsShown() and catalog.search:GetText()=="")
+tracked, recorded = 3182, {itemID=3182}
+ns.RefreshCatalogRunAction(recorded)
+assert(catalog.track.text=="Finish & untrack")
+ns.OpenFarmWatchItem(4306)
+assert(catalog.track.text=="Finish & switch")
+tracked, recorded = nil, nil
+ns.OpenRunJournal()
+assert(pages.runs.empty:IsShown() and pages.runs.browse:IsShown())
+pages.runs.browse.scripts.OnClick()
+assertPage("farms")
+ns.OpenFarmBankMail()
+assert(pages.mail.empty:IsShown())
+ns.OpenNextFarm()
+assert(pages.next.empty:IsShown() and not pages.next.detail:IsShown())
+local overview = ns.CreateFarmHome(window.content)
+overview:Show()
+assert(overview.hero.open.text=="Browse farms" and overview.route.title.text=="No tracked route")
+-- The same saved run goes from unsold to a partial payment to a genuine zero after fees.
+date = os.date
+local saved = {runID=1, itemID=3182, name="Spider's Silk", elapsed=1200, finishedAt=1700000030,
+    coin=0, level=36, allKills=30, items={{itemID=3182,name="Spider's Silk",count=2}}, totalUnits=2}
+local cash = {knownNet=0,net=0,totalUnits=2,remainingUnits=2,attributedUnits=0,matchedFeeEvents=0,
+    auctionCopper=0,vendorCopper=0,lostDeposits=0,unresolvedFeeEvents=0,unpricedSales=0,items={},mailedUnits=2}
+ns.GetRouteRunHistory = function() return {saved} end
+ns.GetFarmRunSettlements = function() return {byRunID={[1]=cash},byOwner={owner={[1]=cash}},meta={complete=true}} end
+ns.GetFarmBankAccount = function() return {characters={owner={name="Farmer",runs={saved}}}} end
+ns.OpenRunJournal()
+pages.runs.history.scripts.OnClick()
+assert(pages.runs.rows[1].rate.text=="Awaiting sales" and not pages.runs.browse:IsShown())
+ns.OpenFarmBankMail()
+assert(pages.mail.rows[1].rightDetail.text=="Awaiting sales")
+pages.mail.rows[1].scripts.OnClick(pages.mail.rows[1])
+assert(ForeverFarmWatchPayoutFrame.actual.text=="Awaiting sales")
+cash.knownNet,cash.net,cash.attributedUnits,cash.remainingUnits = 300,300,1,1
+ns.RefreshRunPayoutsIfShown()
+assert(ForeverFarmWatchPayoutFrame.actual.text=="9s 00c")
+cash.knownNet,cash.net,cash.remainingUnits,cash.attributedUnits=0,0,0,2
+ns.RefreshRunPayoutsIfShown()
+assert(ForeverFarmWatchPayoutFrame.actual.text=="0c")
+cash.net,cash.knownNet = nil,-40
+local rate, state = ns.FarmPayoutRate(cash,1200)
+assert(rate==-120 and state=="Confirmed portion")
 print("Farm workspace passed")

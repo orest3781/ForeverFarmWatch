@@ -176,11 +176,12 @@ local function drawPick(home, level)
     hero.place:SetText(table.concat(place, "  ·  "))
     local amount = row and row.sortKnownPerHour
     hero.value:SetText(amount and ((row.sortPartial and "≥ " or "") .. rate(amount)) or (row and "Hourly estimate pending" or ""))
-    hero.basis:SetText(row and (row.usedCash and "Actual cash after confirmed costs" or "Expected proceeds after sale rates") or "Browse farms by level or profession.")
+    hero.basis:SetText(row and (amount ~= nil and (row.usedCash and "Actual cash after confirmed costs" or "Expected proceeds after sale rates")
+        or "Time a run to measure this farm.") or "Browse farms by level or profession.")
     hero.evidence:SetText(row and evidence(row) or "")
     hero.open:SetText(row and "View farm" or "Browse farms")
     local route = t and ns.GetFarmRoute(t)
-    hero.run:SetText(route and "Route run" or "Compare farms")
+    hero.run:SetText(route and "Run details" or "Compare farms")
     local painted = drawMap(hero.map, t, route)
     local n = route and #route.stops or 0
     hero.caption:SetText(n > 0 and ("%d %s  ·  %s"):format(n, n == 1 and "stop" or "stops",
@@ -205,7 +206,7 @@ local function drawRoute(home)
         or (step and ("Stop %d of %d"):format(step, #route.stops) or target and target.event or "Choose a farm and select Track to follow its route."))
     local stop = step and route.stops[step]
     f.detail:SetText(stop and ("%s  ·  %.1f, %.1f"):format(stop.label, stop.x, stop.y) or "")
-    f.open:SetText(run and "View live run" or route and "Route run" or target and "View farm" or "Browse farms")
+    f.open:SetText(run and "View live run" or route and "Run details" or target and "View farm" or "Browse farms")
     f.mapButton:SetShown(target ~= nil)
     f.mapButton:SetEnabled(target and ns.CanShowFarmMap(target) or false)
 end
@@ -225,10 +226,8 @@ local function drawLast(home)
         return
     end
     local s = ns.GetFarmRunSettlements({reports=history}).byRunID[latest.runID]
-    local cashKnown = s and (s.attributedUnits > 0 or s.matchedFeeEvents > 0 or latest.coin > 0 or (s.totalUnits == 0 and s.net ~= nil))
-    local cash = cashKnown and latest.elapsed > 0 and s.knownNet * 3600/latest.elapsed
-    f.info:SetText(cash and ((s.net ~= nil and "Matched  " or "Known cash  ") .. rate(cash))
-        or (s and s.totalUnits > 0 and "Awaiting matched sales" or "Hourly payout pending"))
+    local cash, status = ns.FarmPayoutRate(s, latest.elapsed)
+    f.info:SetText(cash and (status .. "  ·  " .. rate(cash)) or status)
     local e = latest.openingSales
     if e and e.knownPerHour ~= nil then
         f.detail:SetText("Opening expected  " .. (e.partial and "≥ " or "") .. rate(e.perHour or e.knownPerHour))
@@ -255,7 +254,7 @@ function ns.CreateFarmHome(parent)
     local home = CreateFrame("Frame", nil, parent)
     home:Hide()
     home:SetPoint("TOPLEFT")
-    home:SetSize(670, 486)
+    home:SetSize(670, 499)
     local hero = card(home, 8, 8, 654, 221, true)
     home.hero = hero
     hero.heading = label(hero, "GameFontNormal", 18, 15, 375, 19, gold)
@@ -299,6 +298,13 @@ function ns.CreateFarmHome(parent)
         if home.latest then ns.OpenRunPayouts(home.latest) else ns.OpenFarmWorkspace("runs") end
     end)
     home.last.heading:SetText("Latest run")
+    local pinned = button(home, 8, 472, 112, "View craft pin", function() ns.OpenNextCraft(true) end)
+    local pinName = label(home, "GameFontHighlight", 129, 478, 519, 19, ivory)
+    local function drawPin()
+        local pin = ns.GetCharacterSettings().craftPin
+        pinned:SetShown(pin ~= nil)
+        pinName:SetText(pin and pin.name or "")
+    end
     function home:RefreshPayout()
         if self:IsVisible() then
             drawPick(self, self.level)
@@ -311,6 +317,7 @@ function ns.CreateFarmHome(parent)
         drawPick(self, self.level)
         drawRoute(self)
         drawLast(self)
+        drawPin()
     end
     home:SetScript("OnShow", function(self)
         self:RegisterEvent("GET_ITEM_INFO_RECEIVED")
@@ -329,6 +336,7 @@ function ns.CreateFarmHome(parent)
         self.tick = (self.tick or 0) + elapsed
         if self.tick < 1 then return end
         self.tick = 0
+        drawPin()
         if self.level ~= UnitLevel("player") or self.revision ~= ns.GetRouteHistoryRevision() then self:Refresh()
         elseif self.itemsReady then
             self.itemsReady = nil

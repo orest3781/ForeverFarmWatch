@@ -80,8 +80,10 @@ local function updateHeader(level)
     local hasLevel = type(level) == "number" and level > 0
     window.identity:SetText((name or "") .. (name and hasLevel and "   ·   " or "") .. (hasLevel and ("Level " .. level) or ""))
     local hasTSM = TSM_API and type(TSM_API.GetCustomPriceValue) == "function"
-    window.source:SetText(hasTSM and "TSM loaded" or "TSM unavailable")
-    if hasTSM then window.sourceDot:SetColorTexture(0.46, 0.79, 0.55)
+    local auctionator = Auctionator and Auctionator.API and Auctionator.API.v1
+    local hasAuctionator = auctionator and type(auctionator.GetAuctionPriceByItemID) == "function"
+    window.source:SetText(hasTSM and "TSM loaded" or hasAuctionator and "Auctionator loaded" or "No auction source")
+    if hasTSM or hasAuctionator then window.sourceDot:SetColorTexture(0.46, 0.79, 0.55)
     else window.sourceDot:SetColorTexture(0.83, 0.66, 0.39) end
 end
 

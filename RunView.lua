@@ -132,8 +132,12 @@ local function drawReport(active)
         settledRuns = settledRuns or ns.GetFarmRunSettlements().byRunID
         payout = settledRuns[report.runID]
     end
-    local cashPerHour = payout and report.elapsed > 0 and payout.knownNet * 3600 / report.elapsed
-    panel.cashRate:SetText(ns.FormatPayoutMoney(cashPerHour))
+    if payout then
+        local cashPerHour, state = ns.FarmPayoutRate(payout, report.elapsed)
+        panel.cashRate:SetText(cashPerHour and ns.FormatPayoutMoney(cashPerHour) or state)
+    else
+        panel.cashRate:SetText(isActive and "After finish" or "—")
+    end
     panel.expected:SetText(report and estimateMoney(report.estimatedPerHour, report.estimatedKnownPerHour, report.estimatedPriced) or "—")
     panel.compare:SetText(comparison(report))
     if payout then
@@ -171,6 +175,7 @@ local function drawReport(active)
         end
     end
     panel.empty:SetShown(#items == 0)
+    panel.empty:SetText(isActive and "Recording. Items appear here as you loot them." or report and "This run recorded no items." or "Start a run to record what you loot.")
     panel.pages:SetText(("%d / %d"):format(page, pages))
     panel.prev:SetEnabled(page > 1)
     panel.next:SetEnabled(page < pages)
@@ -197,6 +202,7 @@ end
 
 function ns.OnRouteRunChanged()
     local active = ns.GetActiveRouteRun()
+    if ns.RefreshCatalogRunAction then ns.RefreshCatalogRunAction(active) end
     if active and not ticker then
         ticker = C_Timer.NewTicker(1, refresh)
     elseif not active and ticker then

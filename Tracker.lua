@@ -93,6 +93,10 @@ local function createCard()
     frame.progress = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     frame.progress:SetPoint("TOPLEFT", frame.title, "BOTTOMLEFT", 0, -4)
     frame.progress:SetTextColor(0.70, 0.91, 0.84)
+    frame.compactStatus = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    frame.compactStatus:SetPoint("TOPLEFT", frame.title, "BOTTOMLEFT", 0, -4)
+    frame.compactStatus:SetPoint("TOPRIGHT", frame.title, "BOTTOMRIGHT", 0, -4)
+    frame.compactStatus:SetJustifyH("LEFT")
     frame.zone = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     frame.zone:SetPoint("TOPLEFT", 10, -47)
     frame.zone:SetPoint("TOPRIGHT", -9, -47)
@@ -185,17 +189,23 @@ local function createCard()
     frame.runComparison = runLine(frame.runValue)
     frame.runStats:SetTextColor(0.70, 0.91, 0.84)
 
-    local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
-    close:SetSize(20, 20)
-    close:SetPoint("TOPRIGHT", -3, -3)
-    close:SetScript("OnClick", function() ns.ToggleTracking(nil) end)
-    close:SetScript("OnEnter", function(self)
+    local fold = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+    frame.fold = fold
+    fold:SetSize(20, 20)
+    fold:SetPoint("TOPRIGHT", -3, -3)
+    fold:SetScript("OnClick", function()
+        db.trackerCompact = not db.trackerCompact or nil
+        ns.RefreshTrackedRoute()
+        ns.SyncFarmTargets(frame)
+    end)
+    fold:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText("Stop tracking")
+        GameTooltip:SetText(db.trackerCompact and "Expand tracker" or "Collapse tracker")
+        GameTooltip:AddLine("The route and its recording stay active.", 0.87, 0.91, 0.88)
         GameTooltip:Show()
     end)
-    close:SetScript("OnLeave", hideTooltip)
-    close:SetScript("OnHide", hideTooltip)
+    fold:SetScript("OnLeave", hideTooltip)
+    fold:SetScript("OnHide", hideTooltip)
     return frame
 end
 
@@ -204,18 +214,27 @@ function ns.UpdateRunTracker(report)
     local recording = report and ns.IsSameFarmRoute(report, target.itemID) or false
     local compare = recording and report.hasModel or false
     local armed = ns.GetArmedRouteID() == ns.GetFarmRouteID(target)
+    local compact = characterSettings().trackerCompact
+    card.compactStatus:SetShown(compact and (recording or armed) or false)
+    card.progress:SetShown(not compact or not (recording or armed))
     local npcs = ns.GetFarmTargetNPCIDs(target)
     card.startRun:SetText(recording and "Finish run" or "Start run now")
     card.firstKill:SetShown(not recording and npcs ~= nil and #npcs > 0)
     card.firstKill:SetText(armed and "Cancel first-kill start" or "Start on first kill")
-    card.runStats:SetShown(recording or armed)
-    card.runLoot:SetShown(recording)
-    card.runValue:SetShown(recording)
-    card.runComparison:SetShown(compare)
+    card.runStats:SetShown(not compact and (recording or armed))
+    card.runLoot:SetShown(not compact and recording)
+    card.runValue:SetShown(not compact and recording)
+    card.runComparison:SetShown(not compact and compare)
     local runID = compare and report.runID or nil
     if card.estimateRunID ~= runID then
         card.estimateRunID = runID
         ns.RefreshTrackedYield()
+    end
+    if compact then
+        card.compactStatus:SetText(recording and ("Recording %s · %d kills"):format(ns.FormatRunTime(report.elapsed), report.allKills)
+            or armed and "Waiting for first route kill" or "")
+        card:SetHeight(47)
+        return
     end
     if not recording then
         if armed then card.runStats:SetText("Waiting for first route kill") end
@@ -243,7 +262,10 @@ end
 function ns.RefreshTrackedRoute()
     if not target or not card then return end
     local route = ns.GetFarmRoute(target)
-    card.routeControls:SetShown(route ~= nil)
+    local compact = characterSettings().trackerCompact
+    card.fold:SetText(compact and "+" or "−")
+    card.zone:SetShown(not compact)
+    card.routeControls:SetShown(route ~= nil and not compact)
     card:SetWidth(route and 272 or 254)
     ns.UpdateRunTracker(ns.GetActiveRouteRun())
     if not route then

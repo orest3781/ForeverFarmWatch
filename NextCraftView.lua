@@ -2,6 +2,7 @@ local _, ns = ...
 local panel, result, unavailable, selected
 local filter, listPage, materialPage = "skill", 1, 1
 local listSize, materialSize = 8, 4
+local words = {}
 local filters = {{"skill", "Skill-ups"}, {"ready", "From my bags"}, {"all", "All learned"}}
 
 local function label(parent, font, x, y, width, height)
@@ -35,18 +36,51 @@ local emptyLabels = {
     all = "Open your own Tailoring window to update your learned recipes.",
 }
 
+local function matchingRecipes(plans)
+    if #words == 0 then return plans end
+    local matches = {}
+    for _, plan in ipairs(plans) do
+        if not plan.searchText then
+            local names = {plan.recipe.n}
+            for _, row in ipairs(plan.rows) do names[#names + 1] = row.name end
+            plan.searchText = table.concat(names, " "):lower()
+        end
+        if ns.MatchesFarmSearch(plan.searchText, words) then matches[#matches + 1] = plan end
+    end
+    return matches
+end
+
 local function draw()
-    local recipes = result and result[filter] or {}
+    local recipes = matchingRecipes(result and result[filter] or {})
+    if selected then
+        for i, entry in ipairs(recipes) do
+            if entry.recipe.s == selected then listPage = math.ceil(i / listSize); break end
+        end
+    end
     local pages = math.max(1, math.ceil(#recipes / listSize))
     listPage = math.min(listPage, pages)
     local first = (listPage - 1) * listSize + 1
     local pick = recipes[first]
-    for index = first, math.min(first + listSize - 1, #recipes) do
-        if recipes[index].recipe.s == selected then pick = recipes[index] end
+    local pin = ns.GetCharacterSettings().craftPin
+    local receipts = ns.GetCharacterSettings().craftReceipts
+    local last = receipts and receipts[1]
+    panel.receipt:SetShown(last ~= nil)
+    if last then
+        local skill = "Skill change unavailable"
+        if last.beforeRank and last.afterRank then
+            skill = last.beforeRank == last.afterRank and ("Tailoring %d · No skill gain"):format(last.afterRank)
+                or ("Tailoring %d → %d"):format(last.beforeRank, last.afterRank)
+        end
+        panel.receipt:SetText(("Last craft: %s  ·  %s"):format(last.name, skill))
     end
+    local missingPin = pin and filter == "all" and selected == pin.spellID
+    for index = first, math.min(first + listSize - 1, #recipes) do
+        if recipes[index].recipe.s == selected then pick, missingPin = recipes[index], false end
+    end
+    if missingPin then pick = nil end
     for i, control in ipairs(panel.filters) do
         local key, caption = unpack(filters[i])
-        control:SetText(result and ("%s (%d)"):format(caption, #result[key]) or caption)
+        control:SetText(result and ("%s (%d)"):format(caption, #matchingRecipes(result[key])) or caption)
         control:SetEnabled(result ~= nil and filter ~= key)
     end
     for i, row in ipairs(panel.recipes) do
@@ -60,7 +94,11 @@ local function draw()
         end
     end
     panel.rank:SetText(result and ("Tailoring %d / %d"):format(result.rank, result.maximum) or "Tailoring")
-    panel.empty:SetText(unavailable or emptyLabels[filter])
+    panel.pinJump:SetShown(pin ~= nil)
+    panel.pinJump:SetEnabled(result ~= nil)
+    panel.clearPin:SetShown(pin ~= nil and (not pick or pick.recipe.s ~= pin.spellID))
+    panel.empty:SetText(unavailable or (missingPin and "Pinned recipe unavailable. Open your Tailoring window to refresh it, or unpin the craft.")
+        or (#words > 0 and "No matching recipes here. Try All learned or clear the search.") or emptyLabels[filter])
     panel.empty:SetShown(pick == nil)
     panel.detail:SetShown(pick ~= nil)
     panel.prev:SetEnabled(listPage > 1)
@@ -69,8 +107,7 @@ local function draw()
     if not pick then return end
     local card = panel.detail
     card.pick = pick
-    local pin = ns.GetCharacterSettings().craftPin
-    card.pin:SetText(pin and pin.spellID == pick.recipe.s and "Unpin craft" or "Pin craft")
+    card.pin:SetText(pin and (pin.spellID == pick.recipe.s and "Unpin craft" or "Replace pin") or "Pin craft")
     local getIcon = C_Item and C_Item.GetItemIconByID or GetItemIcon
     card.icon:SetTexture(getIcon and getIcon(pick.recipe.i) or "Interface\\Icons\\INV_Fabric_Silk_01")
     card.name:SetText(pick.recipe.n)
@@ -83,6 +120,8 @@ local function draw()
         if entry then
             line.name:SetText(entry.name)
             line.count:SetText(("%d / %d"):format(entry.have, entry.need))
+            if entry.have >= entry.need then line.count:SetTextColor(0.67, 0.88, 0.74)
+            else line.count:SetTextColor(1, 0.81, 0.53) end
             line.action:SetWidth(entry.routeID and 284 or 390)
             line.action:SetText(entry.action)
             line.route.itemID = entry.routeID
@@ -98,15 +137,6 @@ end
 
 local function refresh()
     result, unavailable = ns.GetTailoringCrafts()
-    -- Keep a manually selected recipe visible as its shopping list changes.
-    if result and selected then
-        for i, entry in ipairs(result[filter]) do
-            if entry.recipe.s == selected then
-                listPage = math.ceil(i / listSize)
-                break
-            end
-        end
-    end
     draw()
 end
 
@@ -118,11 +148,14 @@ end
 local function create()
     panel = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
     panel:Hide()
-    panel:SetSize(684, 493)
+    panel:SetSize(684, 510)
     local heading = label(panel, "GameFontNormalLarge", 10, 12, 330, 27)
     heading:SetText("Next craft")
+    panel.pinJump = button(panel, "View pin", 240, 9, 85, function() ns.OpenNextCraft(true) end)
+    panel.clearPin = button(panel, "Unpin craft", 330, 9, 94, function() ns.SetCraftPin(nil) end)
     panel.rank = label(panel, "GameFontHighlight", 436, 17, 235, 22)
     panel.rank:SetJustifyH("RIGHT")
+    panel.receipt = label(panel, "GameFontHighlightSmall", 12, 487, 651, 19)
     panel.filters = {}
     for i, f in ipairs(filters) do
         local key = f[1]
@@ -131,7 +164,12 @@ local function create()
             draw()
         end)
     end
-    panel.empty = label(panel, "GameFontHighlight", 15, 111, 645, 66)
+    panel.empty = label(panel, "GameFontHighlight", 245, 111, 418, 66)
+    panel.search = ns.CreateFarmSearch(panel, 213, "Find recipe or reagent", function(query)
+        words, selected, listPage, materialPage = query, nil, 1, 1
+        draw()
+    end)
+    panel.search:SetPoint("TOPLEFT", 458, -46)
     panel.recipes = {}
     for i = 1, listSize do
         local row = CreateFrame("Button", nil, panel)
@@ -214,7 +252,8 @@ end
 function ns.OpenNextCraft(focusPin)
     if not panel then create() end
     local pin = ns.GetCharacterSettings().craftPin
-    if pin and (focusPin == true or not selected) then
+    if pin and (focusPin == true or not selected and #words == 0) then
+        if #words > 0 then panel.search:SetText("") end
         filter, selected, materialPage = "all", pin.spellID, 1
     end
     ns.ActivateFarmWorkspacePage("craft")

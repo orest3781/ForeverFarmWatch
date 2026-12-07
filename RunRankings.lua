@@ -70,6 +70,8 @@ function ns.GetMeasuredRouteRanks(mode, level, sameLevelOnly, context)
             rank.knownValue = rank.knownValue + run.coin
             local payout = settlements[run.runID]
             if payout then
+                local cashRate = ns.FarmPayoutRate(payout, run.elapsed)
+                if cashRate ~= nil then rank.hasObservedCash = true end
                 rank.cash = rank.cash + payout.knownNet
                 rank.cashRuns = rank.cashRuns + 1
                 rank.remainingUnits = rank.remainingUnits + payout.remainingUnits

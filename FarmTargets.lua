@@ -153,13 +153,14 @@ end
 function ns.SyncFarmTargets(card)
     tracker = card
     local ids = ns.GetFarmTargetNPCIDs(ns.GetTrackedFarmTarget())
-    local hidden = ns.GetCharacterSettings().hideFarmTargets
+    local settings = ns.GetCharacterSettings()
+    local hidden = settings.hideFarmTargets
     if tracker then
-        tracker.targets:SetShown(ids ~= nil)
+        tracker.targets:SetShown(ids ~= nil and not settings.trackerCompact)
         tracker.targets:SetText(hidden and "Targets +" or "Targets −")
         tracker.zone:SetPoint("TOPRIGHT", tracker, "TOPRIGHT", ids and -75 or -9, -47)
     end
-    local wanted = not hidden and ids or nil
+    local wanted = not hidden and not settings.trackerCompact and ids or nil
     if InCombatLockdown() then
         if shownIDs then
             panel.title:SetText(wanted == shownIDs and "Farm targets" or "Updates after combat")

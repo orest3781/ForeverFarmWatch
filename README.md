@@ -20,6 +20,12 @@ Enable **Forever Farm Watch** in the character-select addon list. In game, open 
 
 TradeSkillMaster supplies market prices and sales history. Auctionator can supply auction prices. OneForAll supplies the Tailoring catalog and learned recipes. Open your own Tailoring window to refresh the learned list.
 
+In **Farm catalog**, try typing `Stonetalon spider` to find a drop by name and zone. Track the drop and click **Start on first kill**. Your first route kill starts the timer and counts toward the run. The minus button on the tracker collapses it and keeps recording. Switching between drops at the same camp also keeps the run going.
+
+Open **My runs** to compare your estimate with recorded loot and payouts. **Awaiting sales** means no proceeds have been matched yet. **Cash so far** shows how much you have earned per hour of farming while the remaining loot sells.
+
+In **Next craft**, search for a learned recipe or one of its reagents. Pin the recipe to carry its shopping list. Hover a reagent in your bags to see how many to keep for the craft and how many you can sell. **View pin** brings you back to that recipe.
+
 WoW writes Farm Watch's character and account records on logout or UI reload. The separately installed SunderCore watcher reads those saves to publish character journals, photos, and farm payouts.
 
 ## Development
