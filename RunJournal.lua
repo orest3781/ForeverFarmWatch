@@ -106,6 +106,7 @@ local function draw()
             anyPartial = anyPartial or partial
             row.rate:SetTextColor(1, partial and 0.75 or 0.89, partial and 0.48 or 0.68)
             row.route:SetShown(target ~= nil)
+            row.map:SetDestination(ranked and target or ns.FarmRunMapLocation(entry, target), "Map")
         end
     end
     journal.empty:SetShown(#entries == 0)
@@ -201,7 +202,7 @@ local function createJournal()
         row.count = label(row, "GameFontHighlightSmall", 232, 10, 51)
         row.time = label(row, "GameFontHighlightSmall", 289, 10, 72)
         row.kills = label(row, "GameFontHighlightSmall", 365, 10, 49)
-        row.rate = label(row, "GameFontHighlight", 416, 9, 128)
+        row.rate = label(row, "GameFontHighlight", 416, 9, 94)
         row:SetScript("OnClick", function(self)
             if not self.entry then return end
             if payouts then ns.OpenRunPayouts(self.entry.latestRun or self.entry)
@@ -229,6 +230,7 @@ local function createJournal()
                 ns.OpenFarmWatchItem(row.target.itemID, row.target.yieldModel or row.target.yieldFarm)
             end
         end)
+        row.map = ns.CreateFarmMapButton(row,508,6,42)
         journal.rows[i] = row
     end
     journal.empty = label(journal, "GameFontHighlight", 32, 185, 574)

@@ -44,6 +44,10 @@ local function draw()
         widget:SetShown(row ~= nil)
         widget:EnableMouse(runs)
         if row then
+            local destination = runs and ns.FarmRunMapLocation(row.report)
+            widget.map:SetDestination(destination, "Map")
+            widget.title:SetWidth(destination and 184 or 240)
+            widget.detail:SetWidth(destination and 184 or 244)
             local stamp = date("%b %d  %H:%M", row.at)
             if runs then
                 local report, settled = row.report, row.settled
@@ -152,6 +156,7 @@ local function create()
         row.detail = text(row, "GameFontHighlightSmall", 2, 19, 244)
         row.middle = text(row, "GameFontHighlightSmall", 253, 0, 207)
         row.middleDetail = text(row, "GameFontHighlightSmall", 253, 19, 207)
+        row.map = ns.CreateFarmMapButton(row,190,6,52)
         row.right = text(row, "GameFontHighlight", 473, 0, 127)
         row.rightDetail = text(row, "GameFontHighlightSmall", 473, 19, 127)
         for _, fs in ipairs({row.title,row.detail,row.middle,row.middleDetail,row.right,row.rightDetail}) do fs:SetWordWrap(false) end

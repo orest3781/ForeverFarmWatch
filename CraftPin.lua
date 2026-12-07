@@ -95,6 +95,8 @@ local function onEvent(_, event, unit, guid, spellID)
     elseif event == "PLAYER_LOGOUT" or event == "PLAYER_LEAVING_WORLD" then
         if settling then finishWindow() end
         start, inWorld = nil, nil
+    elseif event == "ZONE_CHANGED_NEW_AREA" then
+        if inWorld and ns.GetCharacterSettings().craftPin then refreshSoon() end
     elseif event == "SKILL_LINES_CHANGED" or event == "BAG_UPDATE_DELAYED" or event == "TRADE_SKILL_SHOW"
         or event == "TRADE_SKILL_CLOSE" or event == "PLAYER_REGEN_ENABLED" then
         if event == "SKILL_LINES_CHANGED" then sampleAfter() end
@@ -116,7 +118,7 @@ local function onEvent(_, event, unit, guid, spellID)
         end
     end
 end
-for _, event in ipairs({"PLAYER_ENTERING_WORLD","PLAYER_LEAVING_WORLD","PLAYER_LOGOUT","BAG_UPDATE_DELAYED",
+for _, event in ipairs({"PLAYER_ENTERING_WORLD","PLAYER_LEAVING_WORLD","PLAYER_LOGOUT","BAG_UPDATE_DELAYED","ZONE_CHANGED_NEW_AREA",
     "SKILL_LINES_CHANGED","TRADE_SKILL_SHOW","TRADE_SKILL_UPDATE","TRADE_SKILL_CLOSE","PLAYER_REGEN_ENABLED"}) do
     pcall(events.RegisterEvent, events, event)
 end

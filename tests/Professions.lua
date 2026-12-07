@@ -1,5 +1,6 @@
 -- Pass the installed OneForAll directory as an optional argument to exercise its full catalogs.
 local ns = {}
+assert(loadfile("MapLocations.lua"))("ForeverFarmWatch",ns)
 for _, file in ipairs({"Professions","NextCraft","Prices","Routes","VendorFarms","Opportunities","EventRoutes",
         "FarmRoutes","Yield","YieldLeveling","YieldHighLevel","Levels","FarmLocation"}) do
     assert(loadfile(file .. ".lua"))("ForeverFarmWatch", ns)
@@ -104,5 +105,15 @@ zone="The Barrens"
 assert(#ns.ProfessionFarmRoutes("Mining",64)==0 and ns.ProfessionFarmRoutes("Mining",65)[1].id==2836)
 ns.ReadCharacterProfessions=function() return {{name="Secourisme",skillLineID=129,skill=73,maxSkill=150}} end
 assert(ns.GetProfessionRank("First Aid")==73 and not ns.GetProfessionRank("Engineering"))
+OneForAll.MAP_IDS={Durotar=1411,["The Barrens"]=1413}
+local friendly={2,"Local trainer","Trainer","H",1411,50,60,"Durotar"}
+local hostile={1,"Hostile trainer","Trainer","A",1411,10,20,"Durotar"}
+OneForAll.PROFESSION_TRAINERS.Mining={hostile,friendly}
+OneForAll.PROFESSION_RANK_NPCS={[1]=hostile,[2]=friendly}
+OneForAll.GATHER_GUIDE.Mining={steps={{1,75,A={"Elwynn Forest"},H={"Durotar"},B={"The Barrens"},npcs={1,2}}}}
+local _,places=ns.GetProfessionGuide("Mining",1,75)
+assert(#places==3 and places[1].mapID==1411 and not places[1].x and places[2].mapID==1413 and places[3].x==50)
+local _,trainers=ns.GetProfessionGuide("Mining",nil)
+assert(#trainers==1 and trainers[1].name=="Local trainer" and trainers[1].y==60)
 if data then assert(total>1000) end
 print(("%d modeled recipes checked across eight crafts, plus smelting and four gathering guides"):format(total))

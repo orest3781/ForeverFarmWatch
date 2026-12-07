@@ -139,6 +139,8 @@ ns.DockFarmPanel = function(key, frame, close)
     pages[key] = frame
 end
 assert(loadfile("FarmSearch.lua"))("ForeverFarmWatch", ns)
+assert(loadfile("MapLocations.lua"))("ForeverFarmWatch", ns)
+ns.CanShowFarmMap = function() return true end
 assert(loadfile("FarmLocation.lua"))("ForeverFarmWatch", ns)
 assert(loadfile("Professions.lua"))("ForeverFarmWatch", ns)
 assert(loadfile("NextCraftView.lua"))("ForeverFarmWatch", ns)
@@ -459,6 +461,7 @@ book = { visits={{id=1,opened=9000,total=3,sampled=1,failed=0,status="Left AH",s
 ns.RefreshAuctionWatchView()
 assert(watch.rows[1].name.text=="Spider's Silk" and watch.rows[1].qty.text=="4 at low · 6 seen+")
 assert(watch.rows[1].sale.text=="Awaiting ledger")
+assert(watch.rows[1].map.destination.itemID==3182 and watch.rows[1].map.text=="Farm map")
 watch.search:SetText("cloth")
 assert(watch.empty:IsShown())
 window.nav.recipes.scripts.OnClick()
@@ -469,7 +472,9 @@ local chosen
 local vest=craft.recipe
 vest.ri,vest.rn,vest.src=999,"Pattern: Crimson Silk Vest",{v={{41,"Merchant","Feralas",1444,75.5,43.8,fac="AH"}}}
 local shawl={s=50,n="Unlearned Shawl",ri=60,src={d={{10,"Sentinel","Duskwood"}}}}
-OneForAll={PROFESSION_RECIPES={Tailoring={vest,shawl}},ShowOnMap=function(_,pin) chosen=pin end}
+OneForAll={PROFESSION_RECIPES={Tailoring={vest,shawl}},MAP_IDS={Duskwood=1431}}
+ns.CanShowFarmMap = function() return true end
+ns.ShowFarmMap = function(pin) chosen=pin; return true end
 ns.GetProfessionCrafts=function() return result end
 window.nav.craft.scripts.OnClick()
 card.chooser.options[9].scripts.OnClick()
@@ -481,7 +486,9 @@ sources.detail.lines[1].map.scripts.OnClick(sources.detail.lines[1].map)
 assert(chosen.mapID==1444 and chosen.x==75.5 and chosen.y==43.8)
 sources.modes.Drop.scripts.OnClick()
 sources.search:SetText("duskwood")
-assert(sources.recipes[1].name.text=="Unlearned Shawl" and not sources.detail.lines[1].map:IsShown())
+assert(sources.recipes[1].name.text=="Unlearned Shawl" and sources.detail.lines[1].map.text=="Zone map")
+sources.detail.lines[1].map.scripts.OnClick(sources.detail.lines[1].map)
+assert(chosen.mapID==1431 and not chosen.x and not chosen.y)
 sources.modes.Vendor.scripts.OnClick()
 assert(sources.empty:IsShown() and not sources.detail:IsShown())
 print("Farm workspace passed")

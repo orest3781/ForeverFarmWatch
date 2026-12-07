@@ -14,42 +14,91 @@ local function difficulty(recipe, rank)
     return -1, "Difficulty unknown"
 end
 
+local function vendorLocation(src, data)
+    if not (src and src.v and data.REAGENT_VENDORS) then return end
+    local faction = UnitFactionGroup and UnitFactionGroup("player")
+    local side = faction=="Horde" and "H" or faction=="Alliance" and "A"
+    local current = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+    local pick
+    for _, npc in ipairs(src.v) do
+        local v = data.REAGENT_VENDORS[npc]
+        if v and type(v[2])=="number" and v[2]>0 and (not v[5] or v[5]=="AH" or v[5]==side) then
+            pick = pick or v
+            if v[2] == current then pick=v; break end
+        end
+    end
+    if pick then return ns.FarmMapLocation(pick[1],pick[2],pick[3],pick[4]) end
+end
+
+local function materialLocation(label, mapID, x, y, instance, data)
+    local info = mapID and C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(mapID)
+    local zone = info and info.name
+    if instance then
+        for _, dungeon in ipairs(data.DUNGEONS or {}) do
+            if dungeon.name == instance then
+                zone = dungeon.mapZone or zone
+                mapID = (data.MAP_IDS or {})[zone] or mapID
+                x = not dungeon.coordsUnverified and dungeon.mapX or nil
+                y = not dungeon.coordsUnverified and dungeon.mapY or nil
+                break
+            end
+        end
+    end
+    local loc = ns.FarmMapLocation(instance or label,mapID,x,y,zone)
+    if loc and instance and loc.x then
+        loc.name, loc.entrance = instance .. " entrance", true
+    end
+    return loc
+end
+
 local function sourceFor(id, data)
+    local src = data.REAGENT_SOURCES and data.REAGENT_SOURCES[id]
     if data.VENDOR_PRICES and data.VENDOR_PRICES[id] then
         local limited = data.VENDOR_LIMITED and data.VENDOR_LIMITED[id]
-        return limited and "Limited-stock vendor" or "Vendor", data.VENDOR_PRICES[id]
+        local loc = vendorLocation(src,data)
+        local label = limited and "Limited-stock vendor" or "Vendor"
+        return label .. (loc and (" · "..loc.name) or ""), data.VENDOR_PRICES[id], nil, loc
     end
     local route = ns.routes[id]
-    if route then return route.name, nil, id end
-    local src = data.REAGENT_SOURCES and data.REAGENT_SOURCES[id]
+    if route then return route.name, nil, id, {itemID=id, name=route.name, mapID=route.mapID} end
     if src then
         if type(src.o) == "string" then
-            local zone = src.oz and src.oz[1] and C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(src.oz[1][1])
-            return src.o .. (zone and " · " .. zone.name or "")
+            local site = src.oz and src.oz[1]
+            local loc = site and materialLocation(src.o.." gathering area",site[1],site[2],site[3],site[5],data)
+            return src.o .. (site and site[5] and (" · "..site[5]) or "") .. (loc and loc.zone and " · "..loc.zone or ""), nil, nil, loc
         end
         local list = src.d or src.sk
         local mob = type(list) == "table" and data.REAGENT_MOBS and data.REAGENT_MOBS[list[1]]
         if mob then
-            local zone = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(mob[2])
-            return (src.d and "Hunt " or "Skin ") .. mob[1] .. (zone and " · " .. zone.name or "")
+            local loc = materialLocation(mob[1],mob[2],mob[3],mob[4],mob[6],data)
+            return (src.d and "Hunt " or "Skin ") .. mob[1] .. (mob[6] and (" · "..mob[6]) or "")
+                .. (loc and loc.zone and " · " .. loc.zone or ""), nil, nil, loc
         end
+        local loc = vendorLocation(src,data)
+        if loc then return "Vendor · "..loc.name, nil, nil, loc end
         if src.c then return "Craft or check the auction house" end
         if src.de then return "Disenchant or check the auction house" end
     end
     return "Check the auction house or reagent source"
 end
 
-local function describeShortage(plan, row, id, name, deficit, data)
-    local where, price, routeID = sourceFor(id, data)
-    row.routeID = routeID
+local function describeShortage(plan, row, id, name, deficit, sources)
+    local source = sources[id]
+    if not source then
+        local where, price, routeID, destination = sourceFor(id, OneForAll)
+        source = {where=where, price=price, routeID=routeID, destination=destination}
+        sources[id] = source
+    end
+    row.routeID, row.destination = source.routeID, source.destination
     plan.missing = plan.missing + deficit
-    if price then
-        plan.vendorCost = plan.vendorCost + price * deficit
-        return ("Buy %d %s · %s (%s)"):format(deficit, name, where, ns.FormatMoney(price * deficit))
+    if source.price then
+        local cost = source.price * deficit
+        plan.vendorCost = plan.vendorCost + cost
+        return ("Buy %d %s · %s (%s)"):format(deficit, name, source.where, ns.FormatMoney(cost))
     end
     plan.otherShortage = true
-    if routeID then return ("Farm %d %s · %s"):format(deficit, name, where) end
-    return ("Need %d %s · %s"):format(deficit, name, where)
+    if source.routeID then return ("Farm %d %s · %s"):format(deficit, name, source.where) end
+    return ("Need %d %s · %s"):format(deficit, name, source.where)
 end
 
 local function requiredTool(spell, inventory, data)
@@ -96,10 +145,10 @@ local function makePlan(recipe, inventory, bolts, data, liveTier)
             plan.prep = true
             row.action = ("Make %d from %d %s (%d in bags)"):format(row.missing, need, name, inventory.counts[id] or 0)
             if used < need then
-                row.action = row.action .. "\n" .. describeShortage(plan, row, id, name, need-used, data)
+                row.action = row.action .. "\n" .. describeShortage(plan, row, id, name, need-used, inventory.sources)
             end
         else
-            row.action = describeShortage(plan, row, row.id, row.name, row.missing, data)
+            row.action = describeShortage(plan, row, row.id, row.name, row.missing, inventory.sources)
         end
     end
     local tool = requiredTool(recipe.s,inventory,data)
@@ -113,7 +162,7 @@ local function makePlan(recipe, inventory, bolts, data, liveTier)
         if not equipped then plan.bagReserve[tool] = (plan.bagReserve[tool] or 0) + 1 end
         local row = {id=tool, name=ns.ProfessionItemName(tool), have=have, need=1, missing=(have == 0 and not equipped) and 1 or 0, tool=true, equipped=equipped}
         row.action = equipped and "Reusable tool · equipped" or "Reusable tool · in bags"
-        if row.missing > 0 then row.action = "Reusable tool · " .. describeShortage(plan, row, tool, row.name, 1, data) end
+        if row.missing > 0 then row.action = "Reusable tool · " .. describeShortage(plan, row, tool, row.name, 1, inventory.sources) end
         plan.rows[#plan.rows+1] = row
     end
     if plan.missing == 0 then
@@ -217,6 +266,7 @@ end
 local function professionPlans(profession, onlySpell)
     local inventory, reason = ns.GetProfessionInventory(profession)
     if not inventory then return nil, reason end
+    inventory.sources = {}
     local eligible, tiers = ns.GetFarmLearnedRecipes(profession, inventory.rank)
     if not eligible then return nil, tiers end
     local bolts, data = {}, OneForAll

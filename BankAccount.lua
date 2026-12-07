@@ -34,7 +34,7 @@ function ns.ShareFarmRunHistory()
             items[#items + 1] = { itemID = item.itemID, name = item.name, count = item.count, acquisitions = item.acquisitions }
         end
         runs[#runs + 1] = { runID = run.runID, routeID = run.routeID, itemID = run.itemID, name = run.name, zone = run.zone, level = run.level,
-            startingStock = run.startingStock,
+            startingStock = run.startingStock, mapID = run.mapID,
             kills = run.kills, allKills = run.allKills,
             elapsed = run.elapsed, startedAt = run.startedAt, finishedAt = run.finishedAt, coin = run.coin, items = items,
             estimatedPerHour = run.estimatedPerHour, estimatedKnownPerHour = run.estimatedKnownPerHour,

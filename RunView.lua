@@ -117,6 +117,7 @@ local function drawReport(active)
     end
     if report and report.level then status = status .. "  ·  Level " .. report.level end
     local zone = report and report.zone or viewed.zone
+    panel.map:SetDestination(ns.FarmRunMapLocation(report, viewed))
     panel.status:SetText(status .. (zone and ("  ·  " .. zone) or ""))
     panel.historyPosition:SetText(index and ("Saved %d of %d%s"):format(index, #history, waiting and " · Armed" or "")
         or current and ("%s  ·  %d saved"):format(waiting and "Armed" or "Live", #history) or "")
@@ -301,7 +302,8 @@ local function createPanel()
         drawReport(ns.GetActiveRouteRun())
     end)
     panel.latest:SetPoint("LEFT", panel.older, "RIGHT", 2, 0)
-    panel.name = text(panel, "GameFontNormalLarge", 17, 35, 425)
+    panel.name = text(panel, "GameFontNormalLarge", 17, 35, 328)
+    panel.map = ns.CreateFarmMapButton(panel,359,32,88,function() panel:Hide() end)
     panel.status = text(panel, "GameFontHighlightSmall", 17, 61, 425)
     panel.forecast = text(panel, "GameFontNormal", 17, 85, 354)
     panel.sample = text(panel, "GameFontHighlightSmall", 17, 106, 430)

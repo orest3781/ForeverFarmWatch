@@ -142,10 +142,11 @@ local function draw()
             if entry.equipped then line.count:SetText("Equipped") end
             if entry.equipped or entry.have >= entry.need then line.count:SetTextColor(0.67, 0.88, 0.74)
             else line.count:SetTextColor(1, 0.81, 0.53) end
-            line.action:SetWidth(entry.routeID and 284 or 390)
+            line.action:SetWidth(entry.routeID and 237 or entry.destination and 308 or 390)
             line.action:SetText(entry.action)
             line.route.itemID = entry.routeID
             line.route:SetShown(entry.routeID ~= nil)
+            line.map:SetDestination(entry.destination)
         end
     end
     card.prev:SetShown(materialPages > 1)
@@ -176,7 +177,21 @@ refresh = function()
         result, unavailable = nil, nil
         local guide = panel.guide
         guide.heading:SetText(rank and (profession .. " leveling") or cap)
-        guide.body:SetText(cap == "Waiting for profession information." and "" or ns.GetProfessionGuide(profession,rank,cap))
+        local body, locations
+        if cap ~= "Waiting for profession information." then body, locations = ns.GetProfessionGuide(profession,rank,cap) end
+        guide.body:SetText(body or "")
+        locations = locations or {}
+        local mapPages = math.max(1,math.ceil(#locations/#guide.maps))
+        guide.mapPage = math.min(guide.mapPage or 1,mapPages)
+        for i,b in ipairs(guide.maps) do
+            local loc = locations[(guide.mapPage-1)*#guide.maps+i]
+            b:SetDestination(loc, loc and loc.name)
+        end
+        guide.mapTitle:SetShown(#locations>0)
+        guide.mapPrev:SetShown(mapPages>1)
+        guide.mapNext:SetShown(mapPages>1)
+        guide.mapPrev:SetEnabled(guide.mapPage>1)
+        guide.mapNext:SetEnabled(guide.mapPage<mapPages)
         local routes = ns.ProfessionFarmRoutes(profession,rank)
         local pages = math.max(1, math.ceil(#routes / #guide.links))
         guide.page = math.max(1, math.min(guide.page or 1,pages))
@@ -184,6 +199,7 @@ refresh = function()
             local route = routes[(guide.page-1)*#guide.links+i]
             b:SetShown(route ~= nil)
             if route then b.itemID=route.id; b:SetText(route.name); b.route=route end
+            guide.routeMaps[i]:SetDestination(route and route.target,"Map")
         end
         guide.routes:SetShown(#routes > 0)
         guide.prev:SetShown(guide.page > 1)
@@ -199,7 +215,7 @@ chooseProfession = function(name, smelting)
     ns.GetCharacterSettings().plannerProfession = name
     panel.chooser:Hide()
     if #words > 0 then panel.search:SetText("") end
-    filter, selected, listPage, materialPage, panel.guide.page = smelting and "all" or "skill",nil,1,1,1
+    filter, selected, listPage, materialPage, panel.guide.page, panel.guide.mapPage = smelting and "all" or "skill",nil,1,1,1,1
     refresh()
 end
 
@@ -275,9 +291,10 @@ local function create()
         line.name = label(line, "GameFontHighlight", 0, 0, 298, 18)
         line.count = label(line, "GameFontHighlight", 309, 0, 95, 18)
         line.action = label(line, "GameFontNormalSmall", 0, 19, 390, 41)
-        line.route = button(line, "Farm route", 309, 19, 95, function(self)
+        line.route = button(line, "Farm route", 240, 20, 84, function(self)
             if self.itemID then ns.OpenFarmWatchItem(self.itemID) end
         end)
+        line.map = ns.CreateFarmMapButton(line,327,20,78)
         card.rows[i] = line
     end
     card.prev = button(card, "Prev", 15, 357, 60, function() materialPage = materialPage - 1; draw() end)
@@ -299,9 +316,11 @@ local function create()
     guide.body = label(guide, "GameFontHighlight", 7, 48, 635, 204)
     guide.routes = label(guide, "GameFontNormal", 7, 262, 410, 20)
     guide.routes:SetText("Farm Watch routes")
-    guide.links = {}
+    guide.links, guide.routeMaps = {}, {}
     for i=1,4 do
-        local b = button(guide, "", 5+((i-1)%2)*326, 290+math.floor((i-1)/2)*30, 320, function(self) ns.OpenFarmWatchItem(self.itemID) end)
+        local x,y = 5+((i-1)%2)*326, 290+math.floor((i-1)/2)*30
+        local b = button(guide, "", x, y, 260, function(self) ns.OpenFarmWatchItem(self.itemID) end)
+        guide.routeMaps[i] = ns.CreateFarmMapButton(guide,x+262,y,58)
         b:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self,"ANCHOR_TOP")
             GameTooltip:SetText(self.route.name)
@@ -313,6 +332,12 @@ local function create()
     end
     guide.prev = button(guide, "Prev", 5, 356, 63, function() guide.page=guide.page-1; refresh() end)
     guide.next = button(guide, "Next", 75, 356, 63, function() guide.page=guide.page+1; refresh() end)
+    guide.maps = {}
+    guide.mapTitle = label(guide,"GameFontNormalSmall",7,398,42,19)
+    guide.mapTitle:SetText("Maps")
+    for i=1,3 do guide.maps[i]=ns.CreateFarmMapButton(guide,49+(i-1)*174,390,171) end
+    guide.mapPrev = button(guide,"<",573,390,35,function() guide.mapPage=guide.mapPage-1; refresh() end)
+    guide.mapNext = button(guide,">",610,390,35,function() guide.mapPage=guide.mapPage+1; refresh() end)
     local chooser = CreateFrame("Frame", nil, panel)
     panel.chooser = chooser
     chooser:SetAllPoints(panel)
@@ -341,7 +366,7 @@ local function create()
         refresh()
     end)
     panel:SetScript("OnEvent", function(self, event, itemID, success)
-        if ns.IsFarmLocationEvent(event) and not guideMode then return end
+        if ns.IsFarmLocationEvent(event) and not guideMode and event ~= "ZONE_CHANGED_NEW_AREA" then return end
         if event == "GET_ITEM_INFO_RECEIVED" and (not success or not ns.ProfessionItemLoaded(itemID)) then return end
         -- OneForAll merges learned recipes shortly after a tradeskill event.
         local bagEvent = event == "BAG_UPDATE_DELAYED"

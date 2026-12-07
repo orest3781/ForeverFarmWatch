@@ -1,4 +1,5 @@
 local ns={}
+assert(loadfile("MapLocations.lua"))("ForeverFarmWatch",ns)
 assert(loadfile("FarmSearch.lua"))("ForeverFarmWatch",ns)
 assert(loadfile("RecipeSources.lua"))("ForeverFarmWatch",ns)
 UnitFactionGroup=function() return "Horde" end
@@ -48,4 +49,22 @@ assert(#unknown.rows==0 and unknown.notes:find("No vendor or drop location"))
 assert(find(thread,"Vendor","storekeeper")[1].pin.name=="Keep entrance")
 assert(find(thread,"Vendor","wandering")[1].pin.zone=="Coast" and not find(thread,"Vendor","reagent only"))
 assert(find(blue,"Drop","guard")[1].pin.name=="Fort entrance")
+local vault=find(blue,"Drop","vault")[1]
+assert(vault.mapID==28 and vault.mapZone=="Coast" and not vault.pin)
+OneForAll.QuestLoc=function(_,id) if id==500 then return {mapID=28,x=14,y=23,label="Giver"} end end
+OneForAll.QuestEndLoc=function(_,id) if id==500 then return {mapID=28} end end
+OneForAll.PROFESSION_RECIPES.Tailoring[3].src.d[2]={99,"Patroller","Keep"}
+OneForAll.PROFESSION_RECIPES.Tailoring[3].src.d[3]={98,"Raider","Fort"}
+OneForAll.PROFESSION_RECIPES.Tailoring[3].src.d[4]={97,"Soldier","Citadel"}
+OneForAll.REAGENT_MOBS[34]={"Sentry",28,10,20,nil,"Citadel"}
+OneForAll.REAGENT_MOBS[35]={"Scout",28,70,50,nil,"Citadel"}
+local mapped=ns.GetFarmRecipeSourceCatalog()
+local reward=find(mapped[3],"Quest","Festival")
+assert(#reward==2 and reward[1].phase=="Quest start" and reward[1].pin.name=="Giver" and reward[1].pin.x==14)
+assert(reward[2].phase=="Quest turn-in" and reward[2].mapID==28 and not reward[2].pin)
+assert(#find(mapped[3],"Quest","turn-in")==1 and not find(mapped[3],"Vendor",""))
+assert(find(mapped[2],"Drop","patroller")[1].pin.name=="Keep entrance")
+assert(find(mapped[2],"Drop","raider")[1].pin.name=="Fort entrance")
+local citadel=find(mapped[2],"Drop","soldier")[1]
+assert(citadel.mapID==28 and citadel.mapZone=="Coast" and not citadel.pin)
 print("Recipe acquisition items, faction vendors, drop locations, bosses and map pins passed")

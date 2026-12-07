@@ -3,9 +3,10 @@ local ns = {}
 CreateFrame = function() return {RegisterEvent=function() end, SetScript=function() end} end
 assert(loadfile("CharacterJournal.lua"))("ForeverFarmWatch", ns)
 assert(loadfile("Professions.lua"))("ForeverFarmWatch", ns)
+assert(loadfile("MapLocations.lua"))("ForeverFarmWatch", ns)
 assert(loadfile("Prices.lua"))("ForeverFarmWatch", ns)
 assert(loadfile("NextCraft.lua"))("ForeverFarmWatch", ns)
-ns.routes = { [3182]={name="Sishir Canyon spiders"}, [4306]={name="Shifting Mire mudlurkers"} }
+ns.routes = { [3182]={name="Sishir Canyon spiders",mapID=1442}, [4306]={name="Shifting Mire mudlurkers",mapID=1435} }
 local tailoring = 153
 GetProfessions = function() return nil, 2 end
 GetProfessionInfo = function() return "Tailoring", nil, tailoring, 225, nil, nil, 197 end
@@ -52,6 +53,7 @@ assert(not lookup(list.all,8772) and lookup(list.all,3855).rows[3].routeID==3182
 stock({[4306]=2,[4305]=3,[2604]=2,[2321]=2})
 vest = lookup(ns.GetTailoringCrafts().skill,8791)
 assert(vest.rows[1].routeID==4306 and vest.rows[1].action:find("Farm 2 Silk Cloth",1,true) and vest.vendorCost==0)
+assert(vest.rows[1].destination.itemID==4306 and vest.rows[1].destination.mapID==1435)
 stock({[4306]=4,[4305]=3,[2604]=2,[2321]=2})
 vest = lookup(ns.GetTailoringCrafts().ready,8791)
 assert(vest and vest.prep and not vest.rows[1].routeID)
@@ -79,9 +81,16 @@ print("Tailoring inventory, learned crafts, bag readiness, vendor costs and exac
 GetProfessionInfo = function() return "Tailoring", nil, 153, 225, nil, nil, 197 end
 OneForAllCharDB = {professions={Tailoring={known={[3839]=true,[8786]=true}}}}
 OneForAll.VENDOR_PRICES[6260] = 50
+OneForAll.REAGENT_SOURCES = {[6260]={v={1,2,3}}}
+OneForAll.REAGENT_VENDORS = {[1]={"Alliance merchant",12,10,20,"A"},[2]={"Neutral merchant",4,30,40},[3]={"Horde merchant",12,50,60,"H"}}
+UnitFactionGroup=function() return "Horde" end
+C_Map={GetBestMapForUnit=function() return 12 end}
 stock({[4305]=3})
 local cloak = ns.GetTailoringCraftPlan(8786)
 assert(cloak.missing == 4 and cloak.rows[2].missing == 2 and cloak.rows[3].missing == 2)
+assert(cloak.rows[2].destination.name=="Horde merchant" and cloak.rows[2].destination.x==50 and cloak.vendorCost==300)
+C_Map.GetBestMapForUnit=function() return 4 end
+assert(ns.GetTailoringCraftPlan(8786).rows[2].destination.name=="Neutral merchant")
 stock({[4305]=3,[6260]=2,[2321]=1})
 assert(ns.GetTailoringCraftPlan(8786).missing == 1)
 stock({[4305]=3,[6260]=2,[2321]=2})

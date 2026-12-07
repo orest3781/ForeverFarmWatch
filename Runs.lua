@@ -164,7 +164,7 @@ local function report(run)
     local seconds = elapsed(run)
     local result = {
         itemID = run.itemID, name = run.name, zone = run.zone, runID = run.runID, level = run.level, active = run == active, elapsed = seconds,
-        routeID = run.routeID or (ns.GetFarmRouteID and ns.GetFarmRouteID(run)), startingStock = run.startingStock,
+        routeID = run.routeID or (ns.GetFarmRouteID and ns.GetFarmRouteID(run)), mapID = run.mapID, startingStock = run.startingStock,
         startMode = run.startMode or "manual",
         startedAt = run.startedAt, finishedAt = run.finishedAt, estimatedPace = run.pace, openingSales = run.openingSales,
         estimatedPerHour = run.estimatedPerHour, expectedValue = run.estimatedPerHour and run.estimatedPerHour * seconds / 3600,
@@ -330,7 +330,7 @@ local function startRun(farm, samplePace, firstKill)
     end
     setFocus(run, farm)
     finish()
-    run.routeID = routeID
+    run.routeID, run.mapID = routeID, farm.mapID
     run.startingStock = ns.GetFarmCarriedStock and ns.GetFarmCarriedStock()
     local db = storage()
     local level = UnitLevel and UnitLevel("player")

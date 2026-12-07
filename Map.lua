@@ -43,10 +43,12 @@ local function enterPin(pin)
     local stop = route.stops[pin.index]
     if not stop then return end
     GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
-    GameTooltip:SetText(pin.index .. ". " .. stop.label, 1, 0.84, 0.45)
+    GameTooltip:SetText(route.location and stop.label or pin.index .. ". " .. stop.label, 1, 0.84, 0.45)
     GameTooltip:AddLine(string.format("%.1f, %.1f", stop.x, stop.y), 1, 1, 1)
-    local current = ns.GetFarmRouteStep(target) == pin.index
-    GameTooltip:AddLine(current and "Current route stop" or "Click to use this stop.", 0.82, 0.86, 0.78)
+    if not route.location then
+        local current = ns.GetFarmRouteStep(target) == pin.index
+        GameTooltip:AddLine(current and "Current route stop" or "Click to use this stop.", 0.82, 0.86, 0.78)
+    end
     GameTooltip:Show()
 end
 
@@ -74,7 +76,7 @@ local function newPin(index)
     local label = pin:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     label:SetPoint("CENTER")
     label:SetTextColor(1, 1, 1)
-    label:SetText(tostring(index))
+    pin.label = label
     pin:SetScript("OnEnter", enterPin)
     pin:SetScript("OnLeave", leavePin)
     pins[index] = pin
@@ -134,6 +136,7 @@ local function draw(mapCanvas, w, h, zoom, frameLevel, step)
     local stops = route.stops
     for index, stop in ipairs(stops) do
         local pin = pins[index] or newPin(index)
+        pin.label:SetText(route.location and "•" or tostring(index))
         pin.px, pin.py = labelPosition(stops, index, w * zoom, h * zoom)
         local ax, ay = stop.x * w / 100, stop.y * h / 100
         local px, py = pin.px / zoom, pin.py / zoom
@@ -164,7 +167,7 @@ local function draw(mapCanvas, w, h, zoom, frameLevel, step)
         pins[index].anchor:Hide()
         if pins[index].leader then pins[index].leader:Hide() end
     end
-    local segments = #stops - 1
+    local segments = math.max(0, #stops - 1)
     if route.loop and #stops > 2 then segments = segments + 1 end
     for index = 1, segments do
         local line = lines[index]
@@ -230,7 +233,7 @@ local function mouseEvent(_, event, button)
     else
         local pin = pressed
         pressed = nil
-        if pin and pin == hovered and pin:IsVisible() and pin:IsMouseOver() and target and ns.SetFarmRouteStep then
+        if pin and pin == hovered and pin:IsVisible() and pin:IsMouseOver() and route and not route.location and ns.SetFarmRouteStep then
             ns.SetFarmRouteStep(target, pin.index)
             if hovered == pin and route and target then enterPin(pin) end
         end
@@ -273,12 +276,15 @@ function ns.ShowFarmMap(targetFarm)
     if not opened or result == false then return false end
     if ns.HideFarmWorkspace then ns.HideFarmWorkspace() end
     clear()
-    if farmRoute and farmRoute.stops and #farmRoute.stops > 0 then
-        preview = true
-        useRoute(targetFarm, farmRoute)
-    else
-        ns.RefreshFarmMapRoute()
+    if not farmRoute then
+        local stops = {}
+        if targetFarm.x and targetFarm.y then
+            stops[1] = {x=targetFarm.x, y=targetFarm.y, label=targetFarm.name or targetFarm.zone}
+        end
+        farmRoute = {mapID=id, stops=stops, location=true}
     end
+    preview = true
+    useRoute(targetFarm, farmRoute)
     return true
 end
 

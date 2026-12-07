@@ -47,6 +47,9 @@ local function draw()
             line.rate:SetText(row.rate and percent(row.rate) or "—")
             line.basis:SetText(row.basis)
             local h = row.personal
+            local farm = ns.FarmDropMapLocation(row.itemID)
+            line.map:SetDestination(farm, "Farm map")
+            line.sample:SetWidth(farm and 157 or 234)
             line.sample:SetText(h and ("%d sold / %d units · %dd"):format(h.sold, h.total, h.days) or "—")
             line.item = row
         end
@@ -130,6 +133,7 @@ local function create()
         line.rate = label(line, "GameFontNormal", 243, 0, 65, 32)
         line.basis = label(line, "GameFontHighlightSmall", 313, 0, 115, 32)
         line.sample = label(line, "GameFontHighlightSmall", 433, 0, 234, 32)
+        line.map = ns.CreateFarmMapButton(line,593,5,73)
         line:SetScript("OnEnter", tooltip)
         line:SetScript("OnLeave", function(self) if GameTooltip:IsOwned(self) then GameTooltip:Hide() end end)
         panel.lines[i] = line

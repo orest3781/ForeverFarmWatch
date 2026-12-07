@@ -1,9 +1,9 @@
 local _, ns = ...
 local tracker, pinnedPlan
-local pinnedAction
+local pinnedAction, pinnedLocation
 
 function ns.GetPinnedCraftAction()
-    return pinnedAction
+    return pinnedAction, pinnedLocation
 end
 
 -- Tooltips can reuse the carried-bag observation that drew the shopping list.
@@ -62,25 +62,31 @@ local function create()
     frame.body:SetWidth(244)
     frame.body:SetJustifyH("LEFT")
     frame.body:SetSpacing(3)
+    frame.map = ns.CreateFarmMapButton(frame,0,0,90)
+    frame.map:ClearAllPoints()
+    frame.map:SetPoint("TOPLEFT",frame.body,"BOTTOMLEFT",0,-4)
     return frame
 end
 
 function ns.RefreshCraftPinTracker()
     local pin = ns.GetCharacterSettings().craftPin
     if not pin then
-        pinnedPlan, pinnedAction = nil, nil
+        pinnedPlan, pinnedAction, pinnedLocation = nil, nil, nil
         if tracker then tracker:Hide() end
         return
     end
     if not tracker then tracker = create() end
     tracker.title:SetText(pin.name)
     local plan, reason = ns.GetProfessionCraftPlan(pin.profession or "Tailoring", pin.spellID)
-    pinnedPlan, pinnedAction = plan, nil
+    pinnedPlan, pinnedAction, pinnedLocation = plan, nil, nil
     local lines = {}
     if plan then
         for _, row in ipairs(plan.rows) do
             if row.missing > 0 then
-                if not pinnedAction then pinnedAction = ("Need %d %s  ·  %s"):format(row.missing, row.name, row.action) end
+                if not pinnedAction then
+                    pinnedAction = ("Need %d %s  ·  %s"):format(row.missing, row.name, row.action)
+                    pinnedLocation = row.destination
+                end
                 lines[#lines+1] = ("%s  %d / %d"):format(row.name, row.have, row.need)
                 lines[#lines+1] = "|cffdfc48c" .. row.action .. "|r"
             end
@@ -94,6 +100,7 @@ function ns.RefreshCraftPinTracker()
         lines[1] = reason
     end
     tracker.body:SetText(table.concat(lines, "\n"))
-    tracker:SetHeight(23 + tracker.title:GetStringHeight() + tracker.body:GetStringHeight())
+    tracker.map:SetDestination(pinnedLocation)
+    tracker:SetHeight(23 + tracker.title:GetStringHeight() + tracker.body:GetStringHeight() + (pinnedLocation and 27 or 0))
     tracker:Show()
 end

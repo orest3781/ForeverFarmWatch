@@ -53,6 +53,7 @@ local function draw()
     if not run then frame:Hide() return end
     local money = ns.FormatPayoutMoney
     frame.title:SetText(selected.name)
+    frame.map:SetDestination(ns.FarmRunMapLocation(selected))
     frame.subtitle:SetText(("%s   ·   %s farmed   ·   %d of %d units matched to sales"):format(
         date("%b %d, %Y  %H:%M", selected.finishedAt), ns.FormatRunTime(selected.elapsed), run.attributedUnits, run.totalUnits))
     local factor = selected.elapsed > 0 and 3600 / selected.elapsed
@@ -165,6 +166,7 @@ local function create()
         showGross = not showGross
         draw()
     end)
+    frame.map = ns.CreateFarmMapButton(frame,317,9,95,function() frame:Hide() end)
     frame.title = label(frame, "GameFontNormalLarge", 18, 34, 568)
     frame.title:SetWordWrap(false)
     frame.subtitle = label(frame, "GameFontHighlightSmall", 18, 61, 585)

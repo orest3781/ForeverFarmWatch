@@ -38,16 +38,17 @@ local function detail(entry,locations)
         local loc=locations[(sourcePage-1)*SOURCES+i]
         line:SetShown(loc ~= nil)
         if loc then
-            line.title:SetText(loc.kind.." · "..(loc.name or "Unknown NPC")..(loc.side and "  ("..loc.side..")" or ""))
+            line.title:SetText((loc.phase or loc.kind).." · "..(loc.name or "Unknown NPC")..(loc.side and "  ("..loc.side..")" or ""))
             local where=loc.zone and loc.zone ~= "" and loc.zone or "Location unknown"
             if loc.pin then
                 if loc.entrance then where=where.." · Entrance in "..loc.pin.zone end
                 where=where..("  (%.1f, %.1f)"):format(loc.pin.x,loc.pin.y)
+            elseif loc.mapZone and loc.mapZone ~= loc.zone then
+                where=where.." · Map of "..loc.mapZone
             end
             line.where:SetText(where)
-            line.map.pin=loc.pin
-            line.map:SetShown(loc.pin ~= nil and type(OneForAll.ShowOnMap)=="function")
-            line.map:SetText(loc.entrance and "Entrance" or "Map")
+            local destination=loc.pin or ns.FarmMapLocation(loc.name,loc.mapID,nil,nil,loc.mapZone or loc.zone)
+            line.map:SetDestination(destination,loc.entrance and "Entrance" or nil)
         end
     end
     card.prev:SetShown(pages>1)
@@ -95,15 +96,6 @@ local function changePage(delta)
     page,selected,sourcePage=page+delta,nil,1
     draw()
 end
-local function showMap(b)
-    if not b.pin or not OneForAll or not OneForAll.ShowOnMap then return end
-    if InCombatLockdown and InCombatLockdown() then
-        print("Farm Watch · Open the recipe map after combat.")
-        return
-    end
-    OneForAll:ShowOnMap(b.pin)
-    if WorldMapFrame and WorldMapFrame:IsShown() then ns.HideFarmWorkspace() end
-end
 local function create()
     panel=CreateFrame("Frame",nil,UIParent,"BackdropTemplate")
     panel:Hide()
@@ -115,8 +107,8 @@ local function create()
     end)
     panel.search:SetPoint("TOPLEFT",359,-12)
     panel.modes={}
-    for i,key in ipairs({"All","Vendor","Drop"}) do
-        panel.modes[key]=button(panel,({All="All recipe items",Vendor="Vendors",Drop="Drops"})[key],
+    for i,key in ipairs({"All","Vendor","Drop","Quest"}) do
+        panel.modes[key]=button(panel,({All="All recipe items",Vendor="Vendors",Drop="Drops",Quest="Quest rewards"})[key],
             12+(i-1)*108,47,102,function()
                 mode,selected,page,sourcePage=key,nil,1,1
                 draw()
@@ -155,9 +147,9 @@ local function create()
         local line=CreateFrame("Frame",nil,card)
         line:SetPoint("TOPLEFT",12,-133-(i-1)*47)
         line:SetSize(407,46)
-        line.title=label(line,"GameFontNormal",0,0,337,20)
-        line.where=label(line,"GameFontHighlightSmall",0,20,337,26)
-        line.map=button(line,"Map",341,3,64,showMap)
+        line.title=label(line,"GameFontNormal",0,0,322,20)
+        line.where=label(line,"GameFontHighlightSmall",0,20,322,26)
+        line.map=ns.CreateFarmMapButton(line,327,3,78)
         card.lines[i]=line
     end
     card.count=label(card,"GameFontHighlightSmall",12,380,240,20)

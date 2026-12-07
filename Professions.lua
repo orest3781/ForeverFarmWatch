@@ -71,17 +71,25 @@ local function trainer(name, faction)
             if npc[5] == map then pick = npc; break end
         end
     end
-    return pick and ("%s · %s (%.1f, %.1f)"):format(pick[2], pick[8], pick[6], pick[7])
+    return pick
 end
 
 function ns.GetProfessionGuide(name, rank, cap)
     local faction = UnitFactionGroup and UnitFactionGroup("player")
     local side = faction == "Horde" and "H" or faction == "Alliance" and "A"
     local guide = OneForAll and OneForAll.GATHER_GUIDE and OneForAll.GATHER_GUIDE[name]
-    local lines = {}
+    local lines, maps = {}, {}
+    local function addNPC(npc)
+        if not npc or not (npc[4] == "AH" or npc[4] == side) then return end
+        local loc = ns.FarmMapLocation(npc[2], npc[5], npc[6], npc[7], npc[8])
+        if loc then maps[#maps+1] = loc end
+        return loc
+    end
     if not rank then
         local who = trainer(name, side)
-        lines[1] = who and ("Profession trainer\n" .. who) or "Visit a profession trainer to learn this skill."
+        local loc = addNPC(who)
+        lines[1] = who and ("Profession trainer\n" .. who[2] .. (who[8] and " · "..who[8] or "")
+            .. (loc and loc.x and (" (%.1f, %.1f)"):format(loc.x,loc.y) or "")) or "Visit a profession trainer to learn this skill."
     elseif not guide then
         lines[1] = "Enable OneForAll to load the gathering guide."
     else
@@ -94,8 +102,13 @@ function ns.GetProfessionGuide(name, rank, cap)
             lines[#lines+1] = ("Skill %d–%d"):format(step[1],step[2])
             local zones = {}
             for _, key in ipairs({side or "", "B"}) do
-                for _, zone in ipairs(step[key] or {}) do zones[#zones+1] = zone end
+                for _, zone in ipairs(step[key] or {}) do
+                    zones[#zones+1] = zone
+                    local loc = ns.FarmMapLocation(zone,nil,nil,nil,zone)
+                    if loc then maps[#maps+1] = loc end
+                end
             end
+            for _, id in ipairs(step.npcs or {}) do addNPC((OneForAll.PROFESSION_RANK_NPCS or {})[id]) end
             if #zones > 0 then lines[#lines+1] = table.concat(zones, " · ") end
             local targets = {}
             for _, id in ipairs(step.items or {}) do targets[#targets+1] = ns.ProfessionItemName(id) end
@@ -108,7 +121,7 @@ function ns.GetProfessionGuide(name, rank, cap)
         if guide.tool then lines[#lines+1] = "Tool · " .. ns.ProfessionItemName(guide.tool) end
         if guide.rule then lines[#lines+1] = guide.rule end
     end
-    return table.concat(lines, "\n\n")
+    return table.concat(lines, "\n\n"), maps
 end
 
 -- Reuse mapped Farm Watch routes, their skill requirements and the character's location filter.
@@ -129,7 +142,7 @@ function ns.ProfessionFarmRoutes(name, rank)
         local route = eligible and ns.GetFarmRoute(farm)
         if route and not seen[route.id] and ns.MatchesFarmLocation(farm, loc) then
             seen[route.id] = true
-            options[#options+1] = {id=farm.itemID, name=route.name, zone=farm.zone, requirement=label}
+            options[#options+1] = {id=farm.itemID, name=route.name, zone=farm.zone, requirement=label, target=farm}
         end
     end
     table.sort(options, function(a,b) return a.name < b.name end)

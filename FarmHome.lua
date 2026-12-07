@@ -231,6 +231,7 @@ local function drawAlternative(home)
         or "Check your materials and choose the next recipe to make.")
     f.detail:SetText(row and row.sortKnownPerHour and evidence(row) or "")
     f.open:SetText(row and "View farm" or "Professions")
+    f.map:SetDestination(row and row.target)
 end
 
 local function drawLead(home, tick)
@@ -295,6 +296,7 @@ local function drawLast(home)
     f.open:SetText(latest and "View payout" or isBank and "Mailed runs" or "Run journal")
     f.more:SetShown(latest ~= nil)
     f.more:SetText(mailed and "Mailed runs" or "View loot")
+    f.map:SetDestination(latest and ns.FarmRunMapLocation(latest), "Map")
     if not latest then
         f.info:SetText(isBank and "Farm loot sent to this bank alt appears here when matched to a run."
             or "Finish a timed run to compare its sales with the opening estimate.")
@@ -382,25 +384,32 @@ function ns.CreateFarmHome(parent)
         if row then ns.OpenFarmWatchItem(row.itemID, row.target.yieldModel or row.target.yieldFarm)
         else ns.OpenProfessionList() end
     end)
+    home.route.map = ns.CreateFarmMapButton(home.route,149,182,109)
     home.last = summary(home, 341, function()
         if home.latest then ns.OpenRunPayouts(home.latest, home.latestOwner)
         elseif home.bankView then ns.OpenFarmBankMail("runs")
         else ns.OpenFarmWorkspace("runs") end
     end)
-    home.last.more = button(home.last, 149, 182, 113, "", function()
+    home.last.map = ns.CreateFarmMapButton(home.last,259,182,50)
+    home.last.more = button(home.last, 145, 182, 111, "", function()
         if home.latestOwner then ns.OpenFarmBankMail("runs")
         elseif home.latest then ns.OpenRouteRunHistory(home.latest, home.latest) end
     end)
     local pinned = button(home, 8, 472, 112, "View craft pin", function() ns.OpenNextCraft(true) end)
     local pinName = label(home, "GameFontHighlight", 129, 470, 523, 17, ivory)
     home.pinAction = label(home, "GameFontHighlightSmall", 129, 486, 523, 16, sage)
+    home.pinMap = ns.CreateFarmMapButton(home,574,472,88)
     home.receipt = label(home, "GameFontHighlight", 12, 477, 643, 22, ivory)
     local function drawPin()
         local db = ns.GetCharacterSettings()
         local pin = db.craftPin
         pinned:SetShown(pin ~= nil)
         pinName:SetText(pin and pin.name or "")
-        home.pinAction:SetText(pin and ns.GetPinnedCraftAction() or "")
+        local action, destination
+        if pin then action, destination = ns.GetPinnedCraftAction() end
+        home.pinAction:SetWidth(destination and 438 or 523)
+        home.pinAction:SetText(action or "")
+        home.pinMap:SetDestination(destination)
         local last, other = db.craftReceipts and db.craftReceipts[1], db.professionReceipts and db.professionReceipts[1]
         if other and (not last or (other.craftedAt or 0) > (last.craftedAt or 0)) then last = other end
         home.receipt:SetText(not pin and last and ns.FormatCraftReceipt(last) or "")

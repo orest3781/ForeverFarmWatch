@@ -32,6 +32,10 @@ local n=refreshCount
 fire("BAG_UPDATE_DELAYED")
 flush()
 assert(refreshCount>n and db.trackedItemID==3182)
+n=refreshCount
+fire("ZONE_CHANGED_NEW_AREA")
+flush()
+assert(refreshCount>n)
 cast("START", "cancel")
 cast("INTERRUPTED", "cancel")
 cast("SUCCEEDED", "bolt", 3839)
@@ -95,17 +99,20 @@ assert(receipt.profession=="Enchanting" and receipt.beforeRank==7 and receipt.af
 -- Exercise the displayed checklist while the planner is closed.
 local widget, plan
 local function noop() end
-local methods = setmetatable({}, {__index=function() return noop end})
+local methods = setmetatable({}, {__index=function(_,key) if key:match("^%u") then return noop end end})
 function methods:CreateFontString() return setmetatable({}, {__index=methods}) end
 function methods:SetText(value) self.text=value end
 function methods:GetStringHeight() return 18 end
 function methods:SetScript(key, fn) self.scripts[key]=fn end
 function methods:Show() self.visible=true end
 function methods:Hide() self.visible=false end
-CreateFrame = function()
-    widget=setmetatable({scripts={}}, {__index=methods})
-    return widget
+CreateFrame = function(_,name)
+    local f=setmetatable({scripts={}}, {__index=methods})
+    if name=="ForeverFarmWatchCraftPin" then widget=f end
+    return f
 end
+assert(loadfile("MapLocations.lua"))("ForeverFarmWatch",ns)
+ns.CanShowFarmMap = function() return true end
 ns.GetProfessionCraftPlan = function() return plan, "Waiting for your carried bags." end
 local openedPin
 ns.OpenNextCraft = function(focus) openedPin = focus end

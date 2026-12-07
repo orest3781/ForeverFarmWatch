@@ -17,19 +17,19 @@ Each item shows up to three observed unit buyouts with quantities and the total 
 | Command | What you can do |
 | --- | --- |
 | `/farmwatch next` | Compare farm recommendations for your character. |
-| `/farmwatch sells` | Rank recent auction items, eligible bag items, farm drops, or learned craft outputs by sell-through. |
+| `/farmwatch sells` | Rank items by sell-through. Open **Farm map** for a catalog source of a drop, also available beside AH watchlist prices. |
 | `/farmwatch watchlist` | Review AH visits, visible supply, and the bank seller’s realized proceeds, expirations and cancellations. |
 | `/farmwatch farms` | Browse farms, inspect a route, and track a target. |
 | `/farmwatch runs` | Review kills, loot, opening estimates, and realized payouts. |
 | `/farmwatch mail` | Follow farm loot sent to a bank alt and configure auction-stock drafts. |
 | `/farmwatch mailfill` | Prepare a fresh bank draft at an open mailbox. |
 | `/farmwatch professions` | See ranks for all 12 Forever professions. Choose a profession for recipes, gathering guidance, or a trainer. |
-| `/farmwatch recipes` | Search recipe items across professions by name, vendor, mob or zone. Filter vendors or drops and map known locations. |
+| `/farmwatch recipes` | Find a recipe by name, NPC or zone. Filter vendors, drops or quest rewards and open their maps. |
 | `/farmwatch craft` | Return to the craft planner to check ingredients, compare skill-ups, and pin a shopping list. |
 
 TradeSkillMaster supplies market prices and sales history. Auctionator can supply auction prices. The profession planner reads the installed OneForAll recipe, reagent, trainer, and gathering catalogs. Open your character’s own profession window to refresh learned recipes.
 
-In **Farm catalog**, try typing `Stonetalon spider` to find a drop by name and zone. Track Spider's Silk and open **Overview** to see the farm, current stop, and map at the top. Click **Start on first kill**. You can open **Run details**, browse earlier runs, and choose **Keep waiting**. Your first qualifying kill starts the timer and counts as kill one.
+In **Farm catalog**, try typing `Stonetalon spider` to find a drop by name and zone. Track Spider's Silk and open **Overview** to see the farm, current stop, and map at the top. Click **Start on first kill**. You can open **Run details**, browse earlier runs, and choose **Keep waiting**. Your first qualifying kill starts the timer and counts as kill one. Map buttons on recommendations, saved runs and payouts let you revisit a camp while keeping your current farm tracked.
 
 The expanded tracker and **Run details** show the number of your selected drop and the number of other items looted. Switching drops at the same camp keeps the timer and all loot, and shows how many of the newly selected drop you have collected since the run began. The finished report remembers the last drop you chose. Use the minus button on the floating tracker to collapse it during play.
 
@@ -45,9 +45,9 @@ Farm Watch recognizes a single TSM mailing destination when it matches a charact
 
 In **Professions**, choose Alchemy, Blacksmithing, Cooking, Enchanting, Engineering, First Aid, Leatherworking, or Tailoring to search learned recipes by name or reagent. **From my bags** checks ingredients and known tool requirements for one craft. Pin a recipe, then hover a reagent in your bags to see how many to keep and how many you can sell. **View pin** opens the recipe from any profession. Finishing it records the craft and any observed change in that profession’s rank.
 
-Herbalism, Mining, Skinning, and Fishing show leveling targets and zones for your current skill. Mapped Farm Watch routes respect your location filter. Miners can select **Smelting recipes** for learned bars. Rogues can also choose **Lockpicking** for its skill guide.
+Herbalism, Mining, Skinning, and Fishing show leveling targets and zones for your current skill. Open a named zone or trainer from the guide, or preview a numbered farm route. Mapped Farm Watch routes respect your location filter. Miners can select **Smelting recipes** for learned bars. Rogues can also choose **Lockpicking** for its skill guide. On a craft or its pinned shopping list, use the map beside a missing material to find its vendor, gathering area or drop source. When several vendors sell a material, a friendly vendor in your current zone takes priority.
 
-In **Recipe sources**, look up a pattern before learning it or choose **Find recipe** on a learned craft. Vendor rows identify the faction when recorded. Drop rows show the named mob or dungeon boss. **Map** marks catalog coordinates and **Entrance** marks a known dungeon entrance. Where only the zone or dungeon is known, its name appears on the row. Broad world drops can list a sample of possible mobs. The source is the installed OneForAll Forever profession and dungeon catalog.
+In **Recipe sources**, look up a pattern before learning it or choose **Find recipe** on a learned craft. Vendor rows identify the faction when recorded. Drop rows show the named mob or dungeon boss. Quest rewards can have separate start and turn-in locations. **Map** marks a catalog position, **Entrance** marks a dungeon entrance, and **Zone map** opens the known zone without placing a pin. For a dungeon with an unverified entrance, the row identifies the outside zone when available. Broad world drops can list a sample of possible mobs. Locations come from the installed OneForAll Forever catalogs.
 
 WoW writes Farm Watch’s records on logout or UI reload. The separate SunderCore watcher publishes character journals, photos, farm payouts, and Tailoring receipts. Other professions’ craft receipts are available in the addon.
 
