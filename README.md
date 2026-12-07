@@ -1,6 +1,6 @@
 # Forever Farm Watch
 
-A World of Warcraft Forever addon for choosing a farm, recording what drops, and comparing the estimate with the gold the run actually earns. Farm Watch also tracks Tailoring shopping lists and records finished pinned crafts.
+A World of Warcraft Forever addon for choosing a farm, recording what drops, and comparing the estimate with the gold the run actually earns. Its profession planner connects your learned recipes, shopping lists, gathering routes, and completed crafts.
 
 ## Install
 
@@ -16,9 +16,10 @@ Enable **Forever Farm Watch** in the character-select addon list. In game, open 
 | `/farmwatch farms` | Browse farms, inspect a route, and track a target. |
 | `/farmwatch runs` | Review kills, loot, opening estimates, and realized payouts. |
 | `/farmwatch mail` | Follow farm loot sent to a bank alt and review attribution. |
-| `/farmwatch craft` | Pin a learned Tailoring recipe and see which reagents are still missing as you shop. |
+| `/farmwatch professions` | See ranks for all 12 Forever professions. Choose a profession for recipes, gathering guidance, or a trainer. |
+| `/farmwatch craft` | Return to the craft planner to check ingredients, compare skill-ups, and pin a shopping list. |
 
-TradeSkillMaster supplies market prices and sales history. Auctionator can supply auction prices. OneForAll supplies the Tailoring catalog and learned recipes. Open your own Tailoring window to refresh the learned list.
+TradeSkillMaster supplies market prices and sales history. Auctionator can supply auction prices. The profession planner reads the installed OneForAll recipe, reagent, trainer, and gathering catalogs. Open your character’s own profession window to refresh learned recipes.
 
 In **Farm catalog**, try typing `Stonetalon spider` to find a drop by name and zone. Track the drop and click **Start on first kill**. Your first route kill starts the timer and counts toward the run. The minus button on the tracker collapses it and keeps recording. Switching between drops at the same camp also keeps the run going.
 
@@ -26,9 +27,11 @@ Click **All zones** in **Farm catalog** or **Farm next** to cycle through **Curr
 
 Open **My runs** to compare your estimate with recorded loot and payouts. **Awaiting sales** means no proceeds have been matched yet. **Cash so far** shows how much you have earned per hour of farming while the remaining loot sells.
 
-In **Next craft**, search for a learned recipe or one of its reagents. Pin the recipe to carry its shopping list. Hover a reagent in your bags to see how many to keep for the craft and how many you can sell. **View pin** brings you back to that recipe.
+In **Professions**, choose Alchemy, Blacksmithing, Cooking, Enchanting, Engineering, First Aid, Leatherworking, or Tailoring to search learned recipes by name or reagent. **From my bags** checks ingredients and known tool requirements for one craft. Pin a recipe, then hover a reagent in your bags to see how many to keep and how many you can sell. **View pin** opens the recipe from any profession. Finishing it records the craft and any observed change in that profession’s rank.
 
-WoW writes Farm Watch's character and account records on logout or UI reload. The separately installed SunderCore watcher reads those saves to publish character journals, photos, and farm payouts.
+Herbalism, Mining, Skinning, and Fishing show leveling targets and zones for your current skill. Mapped Farm Watch routes respect your location filter. Miners can select **Smelting recipes** for learned bars. Rogues can also choose **Lockpicking** for its skill guide.
+
+WoW writes Farm Watch’s records on logout or UI reload. The separate SunderCore watcher publishes character journals, photos, farm payouts, and Tailoring receipts. Other professions’ craft receipts are available in the addon.
 
 ## Development
 

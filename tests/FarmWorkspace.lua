@@ -64,7 +64,7 @@ ns.CreateFarmHome = function(parent)
     pages.home = home
     return home
 end
-local openers = { next = "OpenNextFarm", craft = "OpenNextCraft", farms = "OpenFarmBrowser", runs = "OpenRunJournal", mail = "OpenFarmBankMail" }
+local openers = { next = "OpenNextFarm", craft = "OpenProfessionList", farms = "OpenFarmBrowser", runs = "OpenRunJournal", mail = "OpenFarmBankMail" }
 for key, method in pairs(openers) do
     ns[method] = function()
         if not pages[key] then
@@ -139,6 +139,8 @@ ns.DockFarmPanel = function(key, frame, close)
     pages[key] = frame
 end
 assert(loadfile("FarmSearch.lua"))("ForeverFarmWatch", ns)
+assert(loadfile("FarmLocation.lua"))("ForeverFarmWatch", ns)
+assert(loadfile("Professions.lua"))("ForeverFarmWatch", ns)
 assert(loadfile("NextCraftView.lua"))("ForeverFarmWatch", ns)
 assert(loadfile("Routes.lua"))("ForeverFarmWatch", ns)
 ns.SetCraftPin = function(recipe)
@@ -152,11 +154,15 @@ local bagRecipe = { recipe={s=3839, i=4305, n="Bolt of Silk Cloth"}, difficulty=
     {name="Silk Cloth", have=77, need=4, action="In bags"},
 } }
 local result = { rank=153, maximum=225, all={craft,bagRecipe}, ready={bagRecipe}, skill={craft} }
-ns.GetTailoringCrafts = function() return result end
+ns.ReadCharacterProfessions = function() return {{name="Tailoring",skillLineID=197,skill=153,maxSkill=225}} end
+ns.GetProfessionCrafts = function(name) assert(name=="Tailoring"); return result end
 C_Timer = { After=function(_, fn) fn() end }
 window.nav.craft.scripts.OnClick()
 assertPage("craft")
 local card = pages.craft
+assert(card.chooser:IsShown() and #card.chooser.options==13)
+card.chooser.options[9].scripts.OnClick()
+assert(not card.chooser:IsShown() and card.rank.text=="Tailoring 153 / 225")
 assert(card.detail.name.text=="Crimson Silk Vest" and card.detail.rows[1].count.text=="3 / 4")
 card.detail.pin.scripts.OnClick()
 assert(card.detail.pin.text=="Unpin craft" and ns.GetCharacterSettings().craftPin.spellID==8791)
@@ -184,7 +190,7 @@ assert(card.search:GetText()=="" and card.detail.name.text=="Bolt of Silk Cloth"
 card.search:SetText("Cloth silk")
 assert(card.recipes[1]:IsShown() and card.recipes[2]:IsShown())
 card.search.scripts.OnEscapePressed(card.search)
-ns.GetTailoringCrafts = function() return nil, "Waiting for your carried bags." end
+ns.GetProfessionCrafts = function() return nil, "Waiting for your carried bags." end
 card.scripts.OnEvent(card, "BAG_UPDATE_DELAYED")
 assert(card.empty.text=="Waiting for your carried bags." and not card.detail:IsShown())
 assert(card.clearPin:IsShown())
@@ -193,6 +199,33 @@ assert(not ns.GetCharacterSettings().craftPin)
 ns.GetCharacterSettings().craftReceipts = {{name="Azure Silk Cloak",beforeRank=153,afterRank=154}}
 ns.RefreshCraftPinButton()
 assert(card.receipt:IsShown() and card.receipt.text:find("153 → 154",1,true))
+
+-- Switch from a gathering guide to a different profession's pin, then back to smelting.
+local oldRoster, oldRoutes, oldPlans = ns.ReadCharacterProfessions, ns.ProfessionFarmRoutes, ns.GetProfessionCrafts
+ns.ReadCharacterProfessions = function()
+    return {{name="Mining",skillLineID=186,skill=85,maxSkill=150},{name="Tailoring",skillLineID=197,skill=153,maxSkill=225}}
+end
+OneForAll = {GATHER_GUIDE={Mining={steps={{65,125,B={"The Barrens"},items={2771}}}}}}
+ns.ProfessionFarmRoutes = function() return {{id=2836,name="Tin by Camp Taurajo",zone="The Barrens",requirement="Mining 65"}} end
+ns.OpenProfessionList()
+card.chooser.options[7].scripts.OnClick()
+assert(card.guide:IsShown() and card.guide.body.text:find("The Barrens",1,true) and not card.search:IsShown())
+card.guide.links[1].scripts.OnClick(card.guide.links[1])
+assert(opened==2836)
+local bar = { recipe={s=2659,i=2841,n="Bronze Bar",c=2}, status="Materials needed", difficulty="Yellow", rows={} }
+ns.GetProfessionCrafts = function(key)
+    if key=="Mining" then return {all={bar},ready={},skill={bar}} end
+    return result
+end
+card.switch.scripts.OnClick()
+assert(card.search:IsShown() and not card.guide:IsShown() and card.detail.name.text=="Bronze Bar")
+assert(card.detail.status.text:find("Makes 2",1,true))
+ns.GetCharacterSettings().craftPin={spellID=8791,name="Crimson Silk Vest"} -- pre-profession pin
+card.pinJump.scripts.OnClick()
+assert(card.detail.name.text=="Crimson Silk Vest" and card.rank.text=="Tailoring 153 / 225")
+ns.GetCharacterSettings().craftPin=nil
+ns.ReadCharacterProfessions, ns.ProfessionFarmRoutes, ns.GetProfessionCrafts = oldRoster, oldRoutes, oldPlans
+OneForAll=nil
 
 -- Navigate the actual catalog, run and mail pages with no market data.
 GameTooltip = {IsOwned=function() return false end, Hide=function() end}

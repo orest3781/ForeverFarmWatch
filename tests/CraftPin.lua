@@ -14,7 +14,7 @@ CreateFrame = function()
 end
 ns.GetCharacterSettings = function() return db end
 ns.GetBankSellerIdentity = function() return "key", player, realm, "Horde" end
-ns.GetTailoringRank = function() return rank end
+ns.GetProfessionRank = function(name) assert(name=="Tailoring"); return rank end
 ns.RefreshCraftPinTracker = function() refreshCount=refreshCount+1 end
 local char = {sectionAsOf={}}
 ForeverFarmWatchDB = {journalCaptures={Normal={[player]=char}}}
@@ -79,6 +79,19 @@ assert(not db.craftPin and db.trackedItemID==3182)
 db, realm = {}, "PvP"
 login()
 assert(not db.craftPin and not db.craftReceipts)
+-- A spell-only enchant records the selected profession, including a later skill-up.
+local enchantRank = 7
+ns.GetProfessionRank = function(prof) assert(prof=="Enchanting"); return enchantRank end
+ns.SetCraftPin({s=7418,n="Enchant Bracer - Inferior Stamina"}, "Enchanting")
+cast("START","enchant",7418)
+cast("SUCCEEDED","enchant",7418)
+enchantRank=8
+fire("SKILL_LINES_CHANGED")
+cast("SUCCEEDED","enchant",7418)
+flush()
+local receipt=db.professionReceipts[1]
+assert(#db.professionReceipts==1 and not db.craftReceipts and not receipt.itemID)
+assert(receipt.profession=="Enchanting" and receipt.beforeRank==7 and receipt.afterRank==8 and not db.craftPin)
 -- Exercise the displayed checklist while the planner is closed.
 local widget, plan
 local function noop() end
@@ -93,7 +106,7 @@ CreateFrame = function()
     widget=setmetatable({scripts={}}, {__index=methods})
     return widget
 end
-ns.GetTailoringCraftPlan = function() return plan, "Waiting for your carried bags." end
+ns.GetProfessionCraftPlan = function() return plan, "Waiting for your carried bags." end
 local openedPin
 ns.OpenNextCraft = function(focus) openedPin = focus end
 assert(loadfile("CraftPinTracker.lua"))("ForeverFarmWatch",ns)

@@ -6,7 +6,7 @@ function ns.PinnedReagent(itemID)
     if not pinnedPlan then return end
     local need, have = 0, nil
     for _, row in ipairs(pinnedPlan.rows) do
-        if row.id == itemID then need, have = need + row.need, row.have end
+        if row.id == itemID and not row.equipped then need, have = need + row.need, row.have end
     end
     if have then return pinnedPlan.recipe.n, need, have end
 end
@@ -69,7 +69,7 @@ function ns.RefreshCraftPinTracker()
     end
     if not tracker then tracker = create() end
     tracker.title:SetText(pin.name)
-    local plan, reason = ns.GetTailoringCraftPlan(pin.spellID)
+    local plan, reason = ns.GetProfessionCraftPlan(pin.profession or "Tailoring", pin.spellID)
     pinnedPlan = plan
     local lines = {}
     if plan then

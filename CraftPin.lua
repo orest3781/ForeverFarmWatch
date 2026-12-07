@@ -7,10 +7,10 @@ local function notify()
     if ns.RefreshCraftPinButton then ns.RefreshCraftPinButton() end
 end
 
-function ns.SetCraftPin(recipe)
+function ns.SetCraftPin(recipe, profession)
     local db = ns.GetCharacterSettings()
     db.craftPinInitialized = true
-    db.craftPin = recipe and {spellID=recipe.s, itemID=recipe.i, name=recipe.n} or nil
+    db.craftPin = recipe and {spellID=recipe.s, itemID=recipe.i, name=recipe.n, profession=profession or "Tailoring"} or nil
     start = nil
     notify()
 end
@@ -35,21 +35,21 @@ end
 
 -- Mirror into the same character observation the watcher already publishes.
 -- This also handles a reload before the Journal's next scheduled capture.
-local function publish(db)
+local function publish(db, section)
     local key, name, realm = ns.GetBankSellerIdentity()
     if not key then return end
     local roster = ForeverFarmWatchDB and ForeverFarmWatchDB.journalCaptures
     local row = roster and roster[realm] and roster[realm][name]
     if row then
-        row.craftReceipts = db.craftReceipts
-        row.sectionAsOf.craftReceipts = time()
-        row.capturedAt = math.max(row.capturedAt or 0, row.sectionAsOf.craftReceipts)
+        row[section] = db[section]
+        row.sectionAsOf[section] = time()
+        row.capturedAt = math.max(row.capturedAt or 0, row.sectionAsOf[section])
     end
 end
 
 local function sampleAfter(acceptUnchanged)
     if not settling then return end
-    local rank = ns.GetTailoringRank()
+    local rank = ns.GetProfessionRank(settling.profession or "Tailoring")
     if rank and (not settling.beforeRank or rank > settling.beforeRank or
         (acceptUnchanged and rank == settling.beforeRank)) then
         settling.afterRank = rank
@@ -63,16 +63,20 @@ local function finishWindow(acceptUnchanged)
 end
 
 local function complete(db, pin, guid)
-    db.craftReceipts = db.craftReceipts or {}
-    local receipt = {spellID=pin.spellID, itemID=pin.itemID, name=pin.name, craftedAt=time()}
+    local profession = pin.profession or "Tailoring"
+    -- The deployed journal reads craftReceipts as Tailoring and requires an output item.
+    local section = profession == "Tailoring" and "craftReceipts" or "professionReceipts"
+    db[section] = db[section] or {}
+    local receipts = db[section]
+    local receipt = {spellID=pin.spellID, itemID=pin.itemID, name=pin.name, craftedAt=time(), profession=profession}
     if start and start.guid == guid and start.spellID == pin.spellID then receipt.beforeRank = start.rank end
     db.lastCraftCast = guid
-    table.insert(db.craftReceipts, 1, receipt)
-    if #db.craftReceipts > 100 then table.remove(db.craftReceipts) end
+    table.insert(receipts, 1, receipt)
+    if #receipts > 100 then table.remove(receipts) end
     db.craftPin, start = nil, nil
     settling = receipt
     sampleAfter()
-    publish(db)
+    publish(db, section)
     notify()
     print("|cffd6b675Farm Watch|r · Crafted " .. pin.name .. ". Receipt saved.")
     C_Timer.After(1.5, function()
@@ -81,6 +85,9 @@ local function complete(db, pin, guid)
 end
 
 local function onEvent(_, event, unit, guid, spellID)
+    if ns.ObserveSmeltingBook and (event == "TRADE_SKILL_SHOW" or event == "TRADE_SKILL_UPDATE" or event == "SKILL_LINES_CHANGED") then
+        ns.ObserveSmeltingBook(event)
+    end
     if event == "PLAYER_ENTERING_WORLD" then
         inWorld = true
         initialize()
@@ -98,7 +105,7 @@ local function onEvent(_, event, unit, guid, spellID)
         local pin = db.craftPin
         if event == "UNIT_SPELLCAST_START" then
             if settling then finishWindow() end
-            start = pin and spellID == pin.spellID and {guid=guid, spellID=spellID, rank=ns.GetTailoringRank()} or nil
+            start = pin and spellID == pin.spellID and {guid=guid, spellID=spellID, rank=ns.GetProfessionRank(pin.profession or "Tailoring")} or nil
         elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
             if guid == db.lastCraftCast then return end
             -- An instant subsequent cast has no START to delimit its skill change.
@@ -110,8 +117,8 @@ local function onEvent(_, event, unit, guid, spellID)
     end
 end
 for _, event in ipairs({"PLAYER_ENTERING_WORLD","PLAYER_LEAVING_WORLD","PLAYER_LOGOUT","BAG_UPDATE_DELAYED",
-    "SKILL_LINES_CHANGED","TRADE_SKILL_SHOW","TRADE_SKILL_CLOSE","PLAYER_REGEN_ENABLED"}) do
-    events:RegisterEvent(event)
+    "SKILL_LINES_CHANGED","TRADE_SKILL_SHOW","TRADE_SKILL_UPDATE","TRADE_SKILL_CLOSE","PLAYER_REGEN_ENABLED"}) do
+    pcall(events.RegisterEvent, events, event)
 end
 for _, event in ipairs({"UNIT_SPELLCAST_START","UNIT_SPELLCAST_SUCCEEDED","UNIT_SPELLCAST_FAILED","UNIT_SPELLCAST_INTERRUPTED"}) do
     events:RegisterUnitEvent(event, "player")

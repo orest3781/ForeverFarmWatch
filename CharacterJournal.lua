@@ -181,26 +181,26 @@ end
 
 local sections = {equipment=equipment, bags=bags, quests=quests, professions=professions}
 
-function ns.GetTailoringRank()
-    local learned = call(professions)
-    if not learned or #learned == 0 then return nil, "Waiting for profession information." end
-    for _, prof in ipairs(learned) do
-        if prof.skillLineID == 197 or prof.name == "Tailoring" then
-            return prof.skill, prof.maxSkill
-        end
-    end
-    return nil, "This character has not learned Tailoring."
+function ns.ReadCharacterProfessions()
+    return call(professions)
 end
 
-function ns.GetTailoringInventory()
-    local rank, maximum = ns.GetTailoringRank()
+function ns.GetProfessionInventory(profession)
+    local rank, maximum = ns.GetProfessionRank(profession)
     if not rank then return nil, maximum end
     local inventory = call(bags)
     if not inventory then return nil, "Waiting for your carried bags." end
     local counts = {}
     for _, row in ipairs(inventory.items) do counts[row.itemID] = row.count end
-    return { rank = rank, maximum = maximum, counts = counts }
+    local equipped = {}
+    for slot = 1, 19 do
+        local id = integer(call(GetInventoryItemID, "player", slot), 1)
+        if id then equipped[id] = true end
+    end
+    return { rank = rank, maximum = maximum, counts = counts, equipped = equipped }
 end
+function ns.GetTailoringRank() return ns.GetProfessionRank("Tailoring") end
+function ns.GetTailoringInventory() return ns.GetProfessionInventory("Tailoring") end
 local function capture()
     local guid, name, realm, faction, level = call(player)
     if not guid then return end
@@ -225,6 +225,8 @@ local function capture()
     if ns.GetCharacterSettings then
         local receipts = ns.GetCharacterSettings().craftReceipts
         if receipts and #receipts > 0 then sample.craftReceipts = receipts end
+        local other = ns.GetCharacterSettings().professionReceipts
+        if other and #other > 0 then sample.professionReceipts = other end
     end
     for key, value in pairs(observed) do row.character[key], row.characterAsOf[key] = value, stamp end
     for key, value in pairs(sample) do row[key], row.sectionAsOf[key] = value, stamp end

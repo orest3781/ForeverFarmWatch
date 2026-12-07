@@ -3,6 +3,8 @@ local panel, result, unavailable, selected
 local filter, listPage, materialPage = "skill", 1, 1
 local listSize, materialSize = 8, 4
 local words = {}
+local profession, guideMode = "Tailoring", false
+local chooseProfession, refresh
 local filters = {{"skill", "Skill-ups"}, {"ready", "From my bags"}, {"all", "All learned"}}
 
 local function label(parent, font, x, y, width, height)
@@ -31,9 +33,9 @@ local function fill(parent, r, g, b)
 end
 
 local emptyLabels = {
-    skill = "No learned skill-up recipes at this rank. Choose All learned to see your other crafts.",
+    skill = "No confirmed skill-up recipes at this rank. Choose All learned to see your other crafts.",
     ready = "Every learned recipe needs more materials. Choose Skill-ups or All learned to see what is missing.",
-    all = "Open your own Tailoring window to update your learned recipes.",
+    all = "Open your profession window to update your learned recipes.",
 }
 
 local function matchingRecipes(plans)
@@ -62,18 +64,24 @@ local function draw()
     local first = (listPage - 1) * listSize + 1
     local pick = recipes[first]
     local pin = ns.GetCharacterSettings().craftPin
-    local receipts = ns.GetCharacterSettings().craftReceipts
-    local last = receipts and receipts[1]
+    local db = ns.GetCharacterSettings()
+    local receipts = db.professionReceipts
+    if profession == "Tailoring" then receipts = db.craftReceipts end
+    local last
+    for _, receipt in ipairs(receipts or {}) do
+        if (receipt.profession or "Tailoring") == profession then last = receipt; break end
+    end
     panel.receipt:SetShown(last ~= nil)
     if last then
         local skill = "Skill change unavailable"
         if last.beforeRank and last.afterRank then
-            skill = last.beforeRank == last.afterRank and ("Tailoring %d · No skill gain"):format(last.afterRank)
-                or ("Tailoring %d → %d"):format(last.beforeRank, last.afterRank)
+            skill = last.beforeRank == last.afterRank and ("%s %d · No skill gain"):format(profession,last.afterRank)
+                or ("%s %d → %d"):format(profession,last.beforeRank,last.afterRank)
         end
-        panel.receipt:SetText(("Last craft: %s  ·  %s"):format(last.name, skill))
+        panel.receipt:SetText(("Last craft · %s  ·  %s"):format(last.name, skill))
     end
-    local missingPin = pin and filter == "all" and selected == pin.spellID
+    local sameProfession = pin and (pin.profession or "Tailoring") == profession
+    local missingPin = sameProfession and filter == "all" and selected == pin.spellID
     for index = first, math.min(first + listSize - 1, #recipes) do
         if recipes[index].recipe.s == selected then pick, missingPin = recipes[index], false end
     end
@@ -93,25 +101,32 @@ local function draw()
             row.state:SetText(plan.status)
         end
     end
-    panel.rank:SetText(result and ("Tailoring %d / %d"):format(result.rank, result.maximum) or "Tailoring")
     panel.pinJump:SetShown(pin ~= nil)
-    panel.pinJump:SetEnabled(result ~= nil)
-    panel.clearPin:SetShown(pin ~= nil and (not pick or pick.recipe.s ~= pin.spellID))
-    panel.empty:SetText(unavailable or (missingPin and "Pinned recipe unavailable. Open your Tailoring window to refresh it, or unpin the craft.")
+    panel.pinJump:SetEnabled(pin ~= nil)
+    panel.clearPin:SetShown(sameProfession and (not pick or pick.recipe.s ~= pin.spellID) or false)
+    panel.empty:SetText(unavailable or (missingPin and "Pinned recipe unavailable. Open your profession window to refresh it, or unpin the craft.")
         or (#words > 0 and "No matching recipes here. Try All learned or clear the search.") or emptyLabels[filter])
     panel.empty:SetShown(pick == nil)
     panel.detail:SetShown(pick ~= nil)
     panel.prev:SetEnabled(listPage > 1)
     panel.next:SetEnabled(listPage < pages)
     panel.page:SetText(("%d / %d"):format(listPage, pages))
+    panel.guide:SetShown(guideMode)
+    panel.search:SetShown(not guideMode)
+    for _, control in ipairs(panel.filters) do control:SetShown(not guideMode) end
+    panel.prev:SetShown(not guideMode)
+    panel.next:SetShown(not guideMode)
+    panel.page:SetShown(not guideMode)
+    if guideMode then panel.empty:Hide(); panel.detail:Hide(); return end
     if not pick then return end
     local card = panel.detail
     card.pick = pick
     card.pin:SetText(pin and (pin.spellID == pick.recipe.s and "Unpin craft" or "Replace pin") or "Pin craft")
     local getIcon = C_Item and C_Item.GetItemIconByID or GetItemIcon
-    card.icon:SetTexture(getIcon and getIcon(pick.recipe.i) or "Interface\\Icons\\INV_Fabric_Silk_01")
+    card.icon:SetTexture(pick.recipe.ic or (pick.recipe.i and getIcon and getIcon(pick.recipe.i)) or "Interface\\Icons\\INV_Misc_Book_09")
     card.name:SetText(pick.recipe.n)
-    card.status:SetText(pick.difficulty .. "   ·   " .. pick.status)
+    local output = pick.recipe.c and pick.recipe.c > 1 and ("   ·   Makes %d"):format(pick.recipe.c) or ""
+    card.status:SetText(pick.difficulty .. "   ·   " .. pick.status .. output)
     local materialPages = math.max(1, math.ceil(#pick.rows / materialSize))
     materialPage = math.min(materialPage, materialPages)
     for i, line in ipairs(card.rows) do
@@ -120,7 +135,8 @@ local function draw()
         if entry then
             line.name:SetText(entry.name)
             line.count:SetText(("%d / %d"):format(entry.have, entry.need))
-            if entry.have >= entry.need then line.count:SetTextColor(0.67, 0.88, 0.74)
+            if entry.equipped then line.count:SetText("Equipped") end
+            if entry.equipped or entry.have >= entry.need then line.count:SetTextColor(0.67, 0.88, 0.74)
             else line.count:SetTextColor(1, 0.81, 0.53) end
             line.action:SetWidth(entry.routeID and 284 or 390)
             line.action:SetText(entry.action)
@@ -135,9 +151,52 @@ local function draw()
     card.page:SetText(materialPages > 1 and ("%d / %d"):format(materialPage, materialPages) or "")
 end
 
-local function refresh()
-    result, unavailable = ns.GetTailoringCrafts()
+local function showChooser()
+    local ranks, observed, rogue = ns.ProfessionRanks()
+    for _, b in ipairs(panel.chooser.options) do
+        local r = ranks[b.profession]
+        b:SetShown(b.profession ~= "Lockpicking" or rogue or r ~= nil)
+        b:SetText(b.profession .. "   ·   " .. (r and ("%d / %d"):format(r[1],r[2]) or observed and "Not learned" or "Loading"))
+    end
+    panel.chooser:Show()
+end
+
+refresh = function()
+    if panel.chooser:IsShown() then showChooser(); return end
+    local rank, cap = ns.GetProfessionRank(profession)
+    panel.rank:SetText(rank and ("%s %d / %d"):format(profession, rank, cap) or profession)
+    guideMode = ns.IsGatheringProfession(profession) and (profession ~= "Mining" or not panel.smelting) or not rank
+    panel.switch:SetShown(profession == "Mining" and rank ~= nil)
+    panel.switch:SetText(guideMode and "Smelting recipes" or "Gathering guide")
+    if guideMode then
+        result, unavailable = nil, nil
+        local guide = panel.guide
+        guide.heading:SetText(rank and (profession .. " leveling") or cap)
+        guide.body:SetText(cap == "Waiting for profession information." and "" or ns.GetProfessionGuide(profession,rank,cap))
+        local routes = ns.ProfessionFarmRoutes(profession,rank)
+        local pages = math.max(1, math.ceil(#routes / #guide.links))
+        guide.page = math.max(1, math.min(guide.page or 1,pages))
+        for i,b in ipairs(guide.links) do
+            local route = routes[(guide.page-1)*#guide.links+i]
+            b:SetShown(route ~= nil)
+            if route then b.itemID=route.id; b:SetText(route.name); b.route=route end
+        end
+        guide.routes:SetShown(#routes > 0)
+        guide.prev:SetShown(guide.page > 1)
+        guide.next:SetShown(guide.page < pages)
+    else
+        result, unavailable = ns.GetProfessionCrafts(profession)
+    end
     draw()
+end
+
+chooseProfession = function(name, smelting)
+    profession, panel.smelting = name, smelting
+    ns.GetCharacterSettings().plannerProfession = name
+    panel.chooser:Hide()
+    if #words > 0 then panel.search:SetText("") end
+    filter, selected, listPage, materialPage, panel.guide.page = smelting and "all" or "skill",nil,1,1,1
+    refresh()
 end
 
 local function turnPage(delta)
@@ -149,8 +208,10 @@ local function create()
     panel = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
     panel:Hide()
     panel:SetSize(684, 510)
-    local heading = label(panel, "GameFontNormalLarge", 10, 12, 330, 27)
-    heading:SetText("Next craft")
+    panel.selector = button(panel, "Professions", 8, 9, 108, showChooser)
+    panel.switch = button(panel, "Smelting recipes", 120, 9, 115, function()
+        chooseProfession("Mining", not panel.smelting)
+    end)
     panel.pinJump = button(panel, "View pin", 240, 9, 85, function() ns.OpenNextCraft(true) end)
     panel.clearPin = button(panel, "Unpin craft", 330, 9, 94, function() ns.SetCraftPin(nil) end)
     panel.rank = label(panel, "GameFontHighlight", 436, 17, 235, 22)
@@ -221,16 +282,60 @@ local function create()
     card.pin = button(card, "Pin craft", 309, 357, 104, function()
         local recipe = card.pick.recipe
         local pin = ns.GetCharacterSettings().craftPin
-        if pin and pin.spellID == recipe.s then ns.SetCraftPin(nil) else ns.SetCraftPin(recipe) end
+        if pin and pin.spellID == recipe.s then ns.SetCraftPin(nil) else ns.SetCraftPin(recipe,profession) end
     end)
+    local guide = CreateFrame("Frame", nil, panel)
+    panel.guide = guide
+    guide:SetPoint("TOPLEFT", 10, -60)
+    guide:SetSize(660, 413)
+    guide.heading = label(guide, "GameFontNormalLarge", 7, 12, 635, 28)
+    guide.body = label(guide, "GameFontHighlight", 7, 48, 635, 204)
+    guide.routes = label(guide, "GameFontNormal", 7, 262, 410, 20)
+    guide.routes:SetText("Farm Watch routes")
+    guide.links = {}
+    for i=1,4 do
+        local b = button(guide, "", 5+((i-1)%2)*326, 290+math.floor((i-1)/2)*30, 320, function(self) ns.OpenFarmWatchItem(self.itemID) end)
+        b:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self,"ANCHOR_TOP")
+            GameTooltip:SetText(self.route.name)
+            GameTooltip:AddLine(self.route.zone .. " · " .. self.route.requirement, 0.87, 0.91, 0.88, true)
+            GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave", function(self) if GameTooltip:IsOwned(self) then GameTooltip:Hide() end end)
+        guide.links[i] = b
+    end
+    guide.prev = button(guide, "Prev", 5, 356, 63, function() guide.page=guide.page-1; refresh() end)
+    guide.next = button(guide, "Next", 75, 356, 63, function() guide.page=guide.page+1; refresh() end)
+    local chooser = CreateFrame("Frame", nil, panel)
+    panel.chooser = chooser
+    chooser:SetAllPoints(panel)
+    chooser:SetFrameLevel(panel:GetFrameLevel()+12)
+    chooser:EnableMouse(true)
+    fill(chooser, 0.055, 0.085, 0.073)
+    label(chooser, "GameFontNormalLarge", 13, 15, 350, 30):SetText("Professions")
+    button(chooser, "Back", 590, 10, 72, function() chooser:Hide(); refresh() end)
+    chooser.options = {}
+    local function option(name,i)
+        local b = button(chooser, name, 12+((i-1)%2)*331, 61+math.floor((i-1)/2)*48, 321, function() chooseProfession(name) end)
+        b:SetHeight(36)
+        b.profession=name
+        chooser.options[i]=b
+    end
+    for i,name in ipairs(ns.FarmProfessions) do option(name,i) end
+    option("Lockpicking",#ns.FarmProfessions+1)
+    chooser:Hide()
     panel:SetScript("OnShow", function(self)
         for _, event in ipairs({"BAG_UPDATE_DELAYED", "SKILL_LINES_CHANGED", "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE",
-                "TRADE_SKILL_LIST_UPDATE", "NEW_RECIPE_LEARNED", "TRADE_SKILL_CLOSE", "PLAYER_REGEN_ENABLED"}) do
+                "TRADE_SKILL_LIST_UPDATE", "NEW_RECIPE_LEARNED", "TRADE_SKILL_CLOSE", "CRAFT_SHOW", "CRAFT_UPDATE",
+                "CRAFT_CLOSE", "GET_ITEM_INFO_RECEIVED", "PLAYER_REGEN_ENABLED"}) do
             pcall(self.RegisterEvent, self, event)
         end
+        ns.RegisterFarmLocationEvents(self)
         refresh()
     end)
-    panel:SetScript("OnEvent", function(self, event)
+    panel:SetScript("OnEvent", function(self, event, itemID, success)
+        if ns.IsFarmLocationEvent(event) and not guideMode then return end
+        if event == "GET_ITEM_INFO_RECEIVED" and (not success or not ns.ProfessionItemLoaded(itemID)) then return end
         -- OneForAll merges learned recipes shortly after a tradeskill event.
         local bagEvent = event == "BAG_UPDATE_DELAYED"
         local key = bagEvent and "bagRefresh" or "recipeRefresh"
@@ -251,11 +356,28 @@ end
 
 function ns.OpenNextCraft(focusPin)
     if not panel then create() end
-    local pin = ns.GetCharacterSettings().craftPin
-    if pin and (focusPin == true or not selected and #words == 0) then
+    panel.chooser:Hide()
+    local db = ns.GetCharacterSettings()
+    local pin = db.craftPin
+    if pin and (focusPin == true or not db.plannerProfession) then
+        profession = pin.profession or "Tailoring"
+        db.plannerProfession = profession
+        panel.smelting = profession == "Mining"
+        panel.chooser:Hide()
         if #words > 0 then panel.search:SetText("") end
         filter, selected, materialPage = "all", pin.spellID, 1
+    elseif db.plannerProfession then
+        profession = db.plannerProfession
+    elseif not ns.GetProfessionRank(profession) then
+        showChooser()
     end
     ns.ActivateFarmWorkspacePage("craft")
     if panel:IsShown() then refresh() else panel:Show() end
+end
+
+function ns.OpenProfessionList()
+    if not panel then create() end
+    showChooser()
+    ns.ActivateFarmWorkspacePage("craft")
+    panel:Show()
 end

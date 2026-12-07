@@ -782,6 +782,8 @@ SlashCmdList.FOREVERFARMWATCH = function(message)
     elseif command == "next" then
         ns.OpenNextFarm()
     elseif command == "craft" then
+        ns.OpenNextCraft()
+    elseif command == "professions" then
         ns.OpenFarmWorkspace("craft")
     else
         ForeverFarmWatch_Toggle()

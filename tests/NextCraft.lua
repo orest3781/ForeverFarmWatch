@@ -2,6 +2,7 @@
 local ns = {}
 CreateFrame = function() return {RegisterEvent=function() end, SetScript=function() end} end
 assert(loadfile("CharacterJournal.lua"))("ForeverFarmWatch", ns)
+assert(loadfile("Professions.lua"))("ForeverFarmWatch", ns)
 assert(loadfile("Prices.lua"))("ForeverFarmWatch", ns)
 assert(loadfile("NextCraft.lua"))("ForeverFarmWatch", ns)
 ns.routes = { [3182]={name="Sishir Canyon spiders"}, [4306]={name="Shifting Mire mudlurkers"} }
