@@ -142,6 +142,8 @@ assert(loadfile("FarmSearch.lua"))("ForeverFarmWatch", ns)
 assert(loadfile("FarmLocation.lua"))("ForeverFarmWatch", ns)
 assert(loadfile("Professions.lua"))("ForeverFarmWatch", ns)
 assert(loadfile("NextCraftView.lua"))("ForeverFarmWatch", ns)
+assert(loadfile("RecipeSources.lua"))("ForeverFarmWatch", ns)
+assert(loadfile("RecipeSourcesView.lua"))("ForeverFarmWatch", ns)
 assert(loadfile("Routes.lua"))("ForeverFarmWatch", ns)
 ns.SetCraftPin = function(recipe)
     ns.GetCharacterSettings().craftPin = recipe and {spellID=recipe.s}
@@ -399,4 +401,27 @@ assert(watch.rows[1].name.text=="Spider's Silk" and watch.rows[1].qty.text=="4 a
 assert(watch.rows[1].sale.text=="Awaiting ledger")
 watch.search:SetText("cloth")
 assert(watch.empty:IsShown())
+window.nav.recipes.scripts.OnClick()
+assertPage("recipes")
+local sources=pages.recipes
+assert(sources.empty:IsShown() and sources.empty.text:find("OneForAll"))
+local chosen
+local vest=craft.recipe
+vest.ri,vest.rn,vest.src=999,"Pattern: Crimson Silk Vest",{v={{41,"Merchant","Feralas",1444,75.5,43.8,fac="AH"}}}
+local shawl={s=50,n="Unlearned Shawl",ri=60,src={d={{10,"Sentinel","Duskwood"}}}}
+OneForAll={PROFESSION_RECIPES={Tailoring={vest,shawl}},ShowOnMap=function(_,pin) chosen=pin end}
+ns.GetProfessionCrafts=function() return result end
+window.nav.craft.scripts.OnClick()
+card.chooser.options[9].scripts.OnClick()
+assert(card.detail.source:IsShown())
+card.detail.source.scripts.OnClick()
+assertPage("recipes")
+assert(sources.detail.name.text=="Pattern: Crimson Silk Vest" and sources.detail.lines[1].where.text:find("75.5, 43.8",1,true))
+sources.detail.lines[1].map.scripts.OnClick(sources.detail.lines[1].map)
+assert(chosen.mapID==1444 and chosen.x==75.5 and chosen.y==43.8)
+sources.modes.Drop.scripts.OnClick()
+sources.search:SetText("duskwood")
+assert(sources.recipes[1].name.text=="Unlearned Shawl" and not sources.detail.lines[1].map:IsShown())
+sources.modes.Vendor.scripts.OnClick()
+assert(sources.empty:IsShown() and not sources.detail:IsShown())
 print("Farm workspace passed")

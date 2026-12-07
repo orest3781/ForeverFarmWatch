@@ -121,6 +121,7 @@ local function draw()
     if not pick then return end
     local card = panel.detail
     card.pick = pick
+    card.source:SetShown(pick.recipe.ri ~= nil or pick.recipe.src ~= nil)
     card.pin:SetText(pin and (pin.spellID == pick.recipe.s and "Unpin craft" or "Replace pin") or "Pin craft")
     local getIcon = C_Item and C_Item.GetItemIconByID or GetItemIcon
     card.icon:SetTexture(pick.recipe.ic or (pick.recipe.i and getIcon and getIcon(pick.recipe.i)) or "Interface\\Icons\\INV_Misc_Book_09")
@@ -279,6 +280,9 @@ local function create()
     card.prev = button(card, "Prev", 15, 357, 60, function() materialPage = materialPage - 1; draw() end)
     card.page = label(card, "GameFontHighlightSmall", 87, 363, 46, 18)
     card.next = button(card, "Next", 141, 357, 62, function() materialPage = materialPage + 1; draw() end)
+    card.source = button(card, "Find recipe", 206, 357, 97, function()
+        ns.OpenFarmRecipeSources(profession,card.pick.recipe.s)
+    end)
     card.pin = button(card, "Pin craft", 309, 357, 104, function()
         local recipe = card.pick.recipe
         local pin = ns.GetCharacterSettings().craftPin

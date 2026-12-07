@@ -783,6 +783,8 @@ SlashCmdList.FOREVERFARMWATCH = function(message)
         ns.PrepareBankMailDraft()
     elseif command == "watchlist" then
         ns.OpenFarmWorkspace("watch")
+    elseif command == "recipes" then
+        ns.OpenFarmWorkspace("recipes")
     elseif command == "next" then
         ns.OpenNextFarm()
     elseif command == "sells" then

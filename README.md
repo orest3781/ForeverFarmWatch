@@ -24,6 +24,7 @@ Each item shows up to three observed unit buyouts with quantities and the total 
 | `/farmwatch mail` | Follow farm loot sent to a bank alt and configure auction-stock drafts. |
 | `/farmwatch mailfill` | Prepare a fresh bank draft at an open mailbox. |
 | `/farmwatch professions` | See ranks for all 12 Forever professions. Choose a profession for recipes, gathering guidance, or a trainer. |
+| `/farmwatch recipes` | Search recipe items across professions by name, vendor, mob or zone. Filter vendors or drops and map known locations. |
 | `/farmwatch craft` | Return to the craft planner to check ingredients, compare skill-ups, and pin a shopping list. |
 
 TradeSkillMaster supplies market prices and sales history. Auctionator can supply auction prices. The profession planner reads the installed OneForAll recipe, reagent, trainer, and gathering catalogs. Open your character’s own profession window to refresh learned recipes.
@@ -43,6 +44,8 @@ Farm Watch recognizes a single TSM mailing destination when it matches a charact
 In **Professions**, choose Alchemy, Blacksmithing, Cooking, Enchanting, Engineering, First Aid, Leatherworking, or Tailoring to search learned recipes by name or reagent. **From my bags** checks ingredients and known tool requirements for one craft. Pin a recipe, then hover a reagent in your bags to see how many to keep and how many you can sell. **View pin** opens the recipe from any profession. Finishing it records the craft and any observed change in that profession’s rank.
 
 Herbalism, Mining, Skinning, and Fishing show leveling targets and zones for your current skill. Mapped Farm Watch routes respect your location filter. Miners can select **Smelting recipes** for learned bars. Rogues can also choose **Lockpicking** for its skill guide.
+
+In **Recipe sources**, look up a pattern before learning it or choose **Find recipe** on a learned craft. Vendor rows identify the faction when recorded. Drop rows show the named mob or dungeon boss. **Map** marks catalog coordinates and **Entrance** marks a known dungeon entrance. Where only the zone or dungeon is known, its name appears on the row. Broad world drops can list a sample of possible mobs. The source is the installed OneForAll Forever profession and dungeon catalog.
 
 WoW writes Farm Watch’s records on logout or UI reload. The separate SunderCore watcher publishes character journals, photos, farm payouts, and Tailoring receipts. Other professions’ craft receipts are available in the addon.
 
