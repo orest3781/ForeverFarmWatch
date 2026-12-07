@@ -66,7 +66,7 @@ function ns.GetCurrentFarmSellerArchive()
     return seller
 end
 
-function ns.GetBankSellerLedger(key)
+function ns.GetFarmSellerAccounting(key)
     local current, owner, realm, faction = ns.GetBankSellerIdentity()
     local account = current and ns.GetFarmBankAccount and ns.GetFarmBankAccount()
     local seller
@@ -77,13 +77,17 @@ function ns.GetBankSellerLedger(key)
         owner = character and character.name
         if owner and ns.FarmBankOwnerKey(owner, realm, faction) == key then seller = sellerArchive(account, key) end
     end
-    if not seller then
-        return { events = {}, postingCosts = {}, meta = { complete = false, available = false } }
-    end
+    if not seller then return {}, { complete = false, available = false } end
     -- TSM's persisted realm-level CSV includes the alt's latest accounting
     -- after it logs out. Filter by the exact owner before reconciling native
     -- auction IDs, which are also kept separate by seller.
     local events, meta = ns.ReadFarmSellerTSMArchive(seller.ledger, owner, realm, faction)
+    return events, meta, seller
+end
+
+function ns.GetBankSellerLedger(key)
+    local events, meta, seller = ns.GetFarmSellerAccounting(key)
+    if not seller then return { events = events, postingCosts = {}, meta = meta } end
     local costs = ns.GetFarmPostingCosts(events, seller.postings, seller.vendorWitnesses)
     events, costs = ns.GetFarmSettlementEvents(events, costs, seller.postings)
     return { events = events, postingCosts = costs, meta = meta }

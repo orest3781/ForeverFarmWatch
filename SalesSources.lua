@@ -14,6 +14,13 @@ local function decimal(getValue, expression, itemString, maximum)
     if not maximum or value <= maximum then return value end
 end
 
+function ns.GetFarmRegionSaleRate(itemString)
+    local getValue = TSM_API and TSM_API.GetCustomPriceValue
+    if type(getValue) == "function" then
+        return decimal(getValue, "DBRegionSaleRate * 1000 + 1", itemString, 1)
+    end
+end
+
 -- The recommendation refresh owns the cache, so an old query cannot pin a run archive.
 function ns.GetFarmSaleSources(itemID, context, exactItemString)
     if type(itemID) ~= "number" or itemID < 1 or itemID > 4294967295 or itemID % 1 ~= 0 then return {} end
@@ -40,7 +47,7 @@ function ns.GetFarmSaleSources(itemID, context, exactItemString)
         -- TSM's public API exposes the average and ratio, but not the underlying
         -- personal unit/attempt counts. DBRegionSoldPerDay is a different scope.
         source.regionPrice = read(getValue, "DBRegionSaleAvg", itemString)
-        source.regionRate = decimal(getValue, "DBRegionSaleRate * 1000 + 1", itemString, 1)
+        source.regionRate = ns.GetFarmRegionSaleRate(itemString)
         source.regionSoldPerDay = decimal(getValue, "DBRegionSoldPerDay * 1000 + 1", itemString)
         if cache and context.opportunities then
             local quote = ns.GetRecommendationMarketSignal(itemID, context.opportunities)

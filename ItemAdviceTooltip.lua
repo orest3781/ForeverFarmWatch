@@ -76,6 +76,9 @@ local function bagContext(ctx, id, bag, slot, location)
     return true
 end
 
+-- The selling list and item tooltip must agree about the actual copy in this slot.
+ns.ReadFarmBagSaleContext = bagContext
+
 local function context(tip, data, id)
     local ctx = {}
     local info = public(tip.processingInfo) or public(tip.info) or call(tip.GetPrimaryTooltipInfo, tip)

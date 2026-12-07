@@ -183,9 +183,7 @@ local function smeltKnowledge(id, rank, personal)
     return known or cached ~= nil, cached and cached.rank == rank and cached.tier
 end
 
-local function professionPlans(profession, onlySpell)
-    local inventory, reason = ns.GetProfessionInventory(profession)
-    if not inventory then return nil, reason end
+function ns.GetFarmLearnedRecipes(profession, rank)
     local data = OneForAll
     local recipes = data and (profession == "Mining" and data.SMELTING or data.PROFESSION_RECIPES and data.PROFESSION_RECIPES[profession])
     if not recipes then return nil, "Enable OneForAll to load the " .. profession .. " catalog." end
@@ -193,28 +191,41 @@ local function professionPlans(profession, onlySpell)
     local learned = state and state.known or {}
     local window = profession == "Mining" and "Smelting" or profession
     if profession ~= "Mining" and not next(learned) then return nil, "Open your own " .. window .. " window to read your learned recipes." end
-    local bolts, eligible, tiers = {}, {}, {}
+    local eligible, tiers = {}, {}
     local smelting = profession == "Mining"
     local personal = smelting and personalTradeBook()
     if smelting then ns.ObserveSmeltingBook() end
     for _, recipe in ipairs(recipes) do
         local known = learned[recipe.s]
         if smelting then
-            local confirmed, tier = smeltKnowledge(recipe.s, inventory.rank, personal)
+            local confirmed, tier = smeltKnowledge(recipe.s, rank, personal)
             known, tiers[recipe.s] = known or confirmed, tier
         end
-        if known and (not recipe.req or recipe.req <= inventory.rank) and recipe.r then
+        if known and (not recipe.req or recipe.req <= rank) and recipe.r then
             eligible[#eligible+1] = recipe
-            if profession == "Tailoring" and boltItems[recipe.i] and #recipe.r == 1 and (recipe.c or 1) == 1 then bolts[recipe.i] = recipe end
+        end
+    end
+    if #eligible == 0 then return nil, "Open your own " .. window .. " window to check your learned recipes." end
+    return eligible, tiers
+end
+
+local function professionPlans(profession, onlySpell)
+    local inventory, reason = ns.GetProfessionInventory(profession)
+    if not inventory then return nil, reason end
+    local eligible, tiers = ns.GetFarmLearnedRecipes(profession, inventory.rank)
+    if not eligible then return nil, tiers end
+    local bolts, data = {}, OneForAll
+    if profession == "Tailoring" then
+        for _, recipe in ipairs(eligible) do
+            if boltItems[recipe.i] and #recipe.r == 1 and (recipe.c or 1) == 1 then bolts[recipe.i] = recipe end
         end
     end
     if onlySpell then
         for _, recipe in ipairs(eligible) do
             if recipe.s == onlySpell then return makePlan(recipe, inventory, bolts, data, tiers[recipe.s]) end
         end
-        return nil, "Open your own " .. window .. " window to check this recipe."
+        return nil, "Open your own " .. (profession == "Mining" and "Smelting" or profession) .. " window to check this recipe."
     end
-    if #eligible == 0 then return nil, "Open your own " .. window .. " window to check your learned recipes." end
     local result = { rank=inventory.rank, maximum=inventory.maximum, all={}, ready={}, skill={} }
     for _, recipe in ipairs(eligible) do
         result.all[#result.all+1] = makePlan(recipe, inventory, bolts, data, tiers[recipe.s])

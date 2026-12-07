@@ -13,6 +13,7 @@ Enable **Forever Farm Watch** in the character-select addon list. In game, open 
 | Command | What you can do |
 | --- | --- |
 | `/farmwatch next` | Compare farm recommendations for your character. |
+| `/farmwatch sells` | Rank recent auction items, eligible bag items, farm drops, or learned craft outputs by sell-through. |
 | `/farmwatch farms` | Browse farms, inspect a route, and track a target. |
 | `/farmwatch runs` | Review kills, loot, opening estimates, and realized payouts. |
 | `/farmwatch mail` | Follow farm loot sent to a bank alt and review attribution. |
@@ -26,6 +27,8 @@ In **Farm catalog**, try typing `Stonetalon spider` to find a drop by name and z
 Click **All zones** in **Farm catalog** or **Farm next** to cycle through **Current zone**, **Current area**, and **All zones**. This choice follows your character as you travel and also applies to the Overview recommendation. In Stonetalon Mountains, the zone includes Spider’s Silk and Raw Sagefish. The area filter shows the spider route in Sishir Canyon and the fishing route at Mirkfallon Lake. Use Current zone for routes without a named area.
 
 Open **My runs** to compare your estimate with recorded loot and payouts. **Awaiting sales** means no proceeds have been matched yet. **Cash so far** shows how much you have earned per hour of farming while the remaining loot sells.
+
+In **What sells**, **Your auctions** divides units sold by all units sold, expired, or cancelled over the last 30 days. Relisting a unit creates another chance to sell. The list combines item variants and includes recorded characters and bank alts in the same region, ruleset, and faction. Hover an item for its outcome counts. After three distinct UTC dates with outcomes, your rate takes precedence. For shorter histories the list uses TSM’s regional sale rate when available. **Early history** follows the ranked items, and items without a rate appear last. Use **Refresh** to reread available TSM data.
 
 In **Professions**, choose Alchemy, Blacksmithing, Cooking, Enchanting, Engineering, First Aid, Leatherworking, or Tailoring to search learned recipes by name or reagent. **From my bags** checks ingredients and known tool requirements for one craft. Pin a recipe, then hover a reagent in your bags to see how many to keep and how many you can sell. **View pin** opens the recipe from any profession. Finishing it records the craft and any observed change in that profession’s rank.
 

@@ -64,7 +64,7 @@ ns.CreateFarmHome = function(parent)
     pages.home = home
     return home
 end
-local openers = { next = "OpenNextFarm", craft = "OpenProfessionList", farms = "OpenFarmBrowser", runs = "OpenRunJournal", mail = "OpenFarmBankMail" }
+local openers = { next = "OpenNextFarm", craft = "OpenProfessionList", farms = "OpenFarmBrowser", sells = "OpenWhatSells", runs = "OpenRunJournal", mail = "OpenFarmBankMail" }
 for key, method in pairs(openers) do
     ns[method] = function()
         if not pages[key] then
@@ -113,7 +113,7 @@ UIParent:SetSize(320, 210)
 window.scripts.OnEvent(window, "DISPLAY_SIZE_CHANGED")
 fitsScreen()
 
-for _, key in ipairs({"next", "craft", "farms", "runs", "mail", "runs"}) do
+for _, key in ipairs({"next", "craft", "farms", "sells", "runs", "mail", "runs"}) do
     window.nav[key].scripts.OnClick(window.nav[key])
     assertPage(key)
 end
@@ -355,4 +355,32 @@ assert(ForeverFarmWatchPayoutFrame.actual.text=="0c")
 cash.net,cash.knownNet = nil,-40
 local rate, state = ns.FarmPayoutRate(cash,1200)
 assert(rate==-120 and state=="Confirmed portion")
+
+-- Open the real selling page from the sidebar, exercise paging and refresh the data.
+assert(loadfile("WhatSellsView.lua"))("ForeverFarmWatch", ns)
+GetServerTime = function() return 10000 end
+local loads = 0
+ns.ReadFarmSellHistory = function() loads=loads+1; return {},true end
+ns.GetFarmSellRanking = function(scope)
+    local list = {}
+    if scope=="history" then
+        for i=1,9 do list[i]={name="Item "..i, rate=0.82, basis="Your auctions", personal={sold=82,total=100,days=3}} end
+    end
+    return list, {}
+end
+window.nav.sells.scripts.OnClick()
+assertPage("sells")
+local sales = pages.sells
+assert(sales.lines[1].rate.text=="82%" and sales.lines[1].sample.text:find("82 sold / 100",1,true))
+sales.next.scripts.OnClick()
+assert(sales.lines[1].name.text=="Item 9" and not sales.lines[2]:IsShown())
+sales.search:SetText("ITEM 4")
+assert(sales.lines[1].name.text=="Item 4" and not sales.next.enabled)
+sales.search:SetText("")
+sales.tabs.bags.scripts.OnClick()
+assert(sales.empty:IsShown() and sales.empty.text:find("bags") and loads==1)
+sales.scripts.OnEvent(sales,"BAG_UPDATE_DELAYED")
+window.nav.runs.scripts.OnClick()
+window.nav.sells.scripts.OnClick()
+assert(loads==2)
 print("Farm workspace passed")
