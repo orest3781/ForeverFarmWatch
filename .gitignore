@@ -1,0 +1,15 @@
+# Local editor files and release archives
+.vscode/
+.idea/
+*.bak
+*.tmp
+*.zip
+
+# Game data and local configuration
+WTF/
+SavedVariables/
+Screenshots/
+Logs/
+.env
+.env.*
+*.dpapi

@@ -1,0 +1,114 @@
+local ns, db, timers = {}, {trackedItemID=3182}, {}
+local player, realm, rank = "Scathe Sundercore", "Normal", 153
+local fire, refreshCount = nil, 0
+time = function() return 1700000000 end
+C_Timer = {After=function(_, fn) timers[#timers+1] = fn end}
+local function flush()
+    local waiting = timers
+    timers = {}
+    for _, fn in ipairs(waiting) do fn() end
+end
+CreateFrame = function()
+    return {RegisterEvent=function() end, RegisterUnitEvent=function() end,
+        SetScript=function(_, _, fn) fire = function(...) fn(nil, ...) end end}
+end
+ns.GetCharacterSettings = function() return db end
+ns.GetBankSellerIdentity = function() return "key", player, realm, "Horde" end
+ns.GetTailoringRank = function() return rank end
+ns.RefreshCraftPinTracker = function() refreshCount=refreshCount+1 end
+local char = {sectionAsOf={}}
+ForeverFarmWatchDB = {journalCaptures={Normal={[player]=char}}}
+local function login()
+    assert(loadfile("CraftPin.lua"))("ForeverFarmWatch", ns)
+    fire("PLAYER_ENTERING_WORLD")
+    flush()
+end
+local function cast(kind, guid, spell)
+    fire("UNIT_SPELLCAST_" .. kind, "player", guid, spell or 8786)
+end
+login()
+assert(db.craftPin.spellID==8786)
+local n=refreshCount
+fire("BAG_UPDATE_DELAYED")
+flush()
+assert(refreshCount>n and db.trackedItemID==3182)
+cast("START", "cancel")
+cast("INTERRUPTED", "cancel")
+cast("SUCCEEDED", "bolt", 3839)
+fire("UNIT_SPELLCAST_SUCCEEDED", "party1", "other", 8786)
+assert(db.craftPin and not db.craftReceipts)
+fire("PLAYER_LOGOUT")
+login()
+cast("START","cloak")
+cast("SUCCEEDED","cloak")
+cast("SUCCEEDED","cloak")
+rank=154
+fire("SKILL_LINES_CHANGED")
+flush()
+assert(not db.craftPin and #db.craftReceipts==1 and char.craftReceipts==db.craftReceipts)
+local first = char.craftReceipts[1]
+assert(first.name=="Azure Silk Cloak" and first.itemID==7053 and first.beforeRank==153 and first.afterRank==154)
+login()
+assert(not db.craftPin)
+local recipe={s=8786,i=7053,n="Azure Silk Cloak"}
+ns.SetCraftPin(recipe)
+cast("SUCCEEDED","cloak")
+assert(db.craftPin and #db.craftReceipts==1)
+cast("START","noGain")
+cast("SUCCEEDED","noGain")
+flush()
+assert(#db.craftReceipts==2 and db.craftReceipts[1].beforeRank==154 and db.craftReceipts[1].afterRank==154)
+ns.SetCraftPin(recipe)
+rank=nil
+cast("SUCCEEDED","noReading")
+flush()
+assert(#db.craftReceipts==3 and not db.craftReceipts[1].afterRank and not db.craftReceipts[1].beforeRank)
+rank=154
+ns.SetCraftPin(recipe)
+cast("START","bulk")
+cast("SUCCEEDED","bulk")
+cast("START","second")
+rank=155
+cast("SUCCEEDED","second")
+flush()
+assert(#db.craftReceipts==4 and not db.craftReceipts[1].afterRank)
+ns.SetCraftPin(recipe)
+ns.SetCraftPin(nil)
+login()
+assert(not db.craftPin and db.trackedItemID==3182)
+db, realm = {}, "PvP"
+login()
+assert(not db.craftPin and not db.craftReceipts)
+-- Exercise the displayed checklist while the planner is closed.
+local widget, plan
+local function noop() end
+local methods = setmetatable({}, {__index=function() return noop end})
+function methods:CreateFontString() return setmetatable({}, {__index=methods}) end
+function methods:SetText(value) self.text=value end
+function methods:GetStringHeight() return 18 end
+function methods:SetScript(key, fn) self.scripts[key]=fn end
+function methods:Show() self.visible=true end
+function methods:Hide() self.visible=false end
+CreateFrame = function()
+    widget=setmetatable({scripts={}}, {__index=methods})
+    return widget
+end
+ns.GetTailoringCraftPlan = function() return plan, "Waiting for your carried bags." end
+local openedPin
+ns.OpenNextCraft = function(focus) openedPin = focus end
+assert(loadfile("CraftPinTracker.lua"))("ForeverFarmWatch",ns)
+ns.SetCraftPin(recipe)
+assert(widget.visible and widget.body.text=="Waiting for your carried bags.")
+plan={rows={{name="Blue Dye",have=1,need=2,missing=1,action="Buy 1 Blue Dye"}}}
+fire("BAG_UPDATE_DELAYED")
+flush()
+assert(widget.title.text==recipe.n and widget.body.text:find("Buy 1 Blue Dye",1,true))
+widget.scripts.OnClick()
+assert(openedPin)
+plan.rows[1].missing=0
+fire("BAG_UPDATE_DELAYED")
+flush()
+assert(widget.body.text:find("Ready to craft",1,true))
+ns.SetCraftPin(nil)
+assert(not widget.visible)
+print("Cloak shopping refresh, interrupted casts, deduplication, skill gain, reload and character scope passed")

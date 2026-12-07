@@ -1,0 +1,59 @@
+## Interface: 16001
+## Title: Forever Farm Watch
+## Notes: Open Farm Watch from the minimap or /farmwatch to plan a route, track runs, and review payouts.
+## Version: 1.19.0
+## IconTexture: Interface\Icons\INV_Misc_Herb_07
+## Category: Auctions
+## SavedVariables: ForeverFarmWatchDB
+## SavedVariablesPerCharacter: ForeverFarmWatchCharDB
+## OptionalDeps: TradeSkillMaster, Auctionator, OneForAll
+## AddonCompartmentFunc: ForeverFarmWatch_Toggle
+
+VendorFarms.lua
+Opportunities.lua
+Prices.lua
+Routes.lua
+EventRoutes.lua
+FarmRoutes.lua
+Yield.lua
+YieldLeveling.lua
+YieldHighLevel.lua
+Levels.lua
+Runs.lua
+RunRankings.lua
+RecommendationSignals.lua
+SalesSources.lua
+SaleEstimates.lua
+ItemAdvice.lua
+ItemAdviceTooltip.lua
+Recommendations.lua
+RunSalesLedger.lua
+LevelScreenshots.lua
+CharacterJournal.lua
+VendorReceipts.lua
+RunDeposits.lua
+RunNativeReturns.lua
+BankSellerLedger.lua
+BankAccount.lua
+BankMail.lua
+RunSettlement.lua
+BankRunSettlement.lua
+RunEvents.lua
+Map.lua
+FarmTargets.lua
+Tracker.lua
+YieldDetail.lua
+RunPayouts.lua
+BankMailView.lua
+RunView.lua
+RunJournal.lua
+NextFarmView.lua
+FarmWatch.lua
+FarmHome.lua
+NextCraft.lua
+CraftPin.lua
+CraftPinTracker.lua
+NextCraftView.lua
+FarmWorkspace.lua
+FarmLauncher.lua
+PayoutExport.lua

@@ -1,0 +1,170 @@
+local _, ns = ...
+local routes = ns.routes
+
+local function stop(x, y, label)
+    return { x = x, y = y, label = label }
+end
+
+-- Savannah Huntress spawns: https://www.foreverdb.app/en/forever/npcs/3415/savannah-huntress
+routes[5134] = {
+    id = "savannah-huntresses-near-the-crossroads", mapID = 1413, name = "Savannah Huntresses near the Crossroads", loop = true,
+    stops = {
+        stop(53.7, 30.9, "Hunt east of the Crossroads"),
+        stop(53.5, 27.6, "Check the northern grassland"),
+        stop(51.7, 20.8, "Hunt the northern spawns"),
+        stop(49.7, 23.2, "Check the western spawns"),
+    },
+}
+
+-- Tin Vein, Polestar_QuestDB Objects.lua; https://www.foreverdb.app/en/forever/objects/3764/tin-vein
+routes[2836] = {
+    id = "tin-northwest-of-camp-taurajo", mapID = 1413, name = "Tin northwest of Camp Taurajo", loop = false,
+    stops = {
+        stop(43.1, 54.8, "Look for tin northwest of camp"),
+        stop(43.1, 52.5, "Check the next outcrop north"),
+        stop(44.7, 51.2, "Check the eastern tin site"),
+    },
+}
+
+-- Rich Thorium Vein: https://foreverdroprate.com/node/811 and https://wowfdb.com/zones/un-goro-crater/map/
+routes[12365] = {
+    id = "western-crater-wall-thorium", mapID = 1449, name = "Western crater-wall thorium", loop = false,
+    stops = {
+        stop(25.5, 39.8, "Check the northwestern outcrop"),
+        stop(20.8, 42.5, "Look for thorium on the western wall"),
+        stop(21.9, 60.9, "Check the southwestern thorium site"),
+    },
+}
+
+-- Screeching Harpy spawns: https://www.foreverdb.app/en/forever/npcs/4100/screeching-harpy
+routes[5117] = {
+    npcIDs = { 4100 },
+    id = "screeching-canyon-harpies", mapID = 1441, name = "Screeching Canyon harpies", loop = false,
+    stops = {
+        stop(27.6, 47.5, "Hunt the northern harpies"),
+        stop(28.1, 50.5, "Check the eastern flock"),
+        stop(26.3, 52.8, "Hunt the next canyon flock"),
+        stop(26.7, 55.7, "Check the southern spawns"),
+    },
+}
+
+-- Stonelash Scorpid, Polestar_QuestDB Npcs.lua; https://everlookdb.com/npc/11735/stonelash-scorpid
+routes[19933] = {
+    npcIDs = { 11735, 11736 },
+    id = "northern-silithus-scorpids", mapID = 1451, name = "Northern Silithus scorpids", loop = true,
+    stops = {
+        stop(55.2, 31.4, "Hunt Stonelash Scorpids"),
+        stop(53.0, 29.1, "Check the western spawns"),
+        stop(54.5, 24.5, "Sweep the northern spawns"),
+        stop(59.5, 26.5, "Hunt the eastern scorpids"),
+    },
+}
+
+-- Lesser Rock Elemental spawns: https://www.foreverdb.app/en/forever/npcs/2735/lesser-rock-elemental
+routes[8150] = {
+    npcIDs = { 2735 },
+    id = "western-badlands-rock-elementals", mapID = 1418, name = "Western Badlands rock elementals", loop = false,
+    stops = {
+        stop(23.1, 47.7, "Hunt Lesser Rock Elementals"),
+        stop(21.2, 45.9, "Check the northwestern spawns"),
+        stop(18.8, 43.0, "Continue west along the spawns"),
+        stop(14.7, 41.8, "Hunt the westernmost group"),
+    },
+}
+
+-- Fleshflay Ravener, Polestar_QuestDB Npcs.lua; https://wowfah.com/npc/fleshflay-ravener-249228
+routes[14047] = {
+    npcIDs = { 249228 },
+    id = "fleshflay-raveners-at-mournings-rest", mapID = 2482, name = "Fleshflay Raveners at Mourning's Rest", loop = true,
+    stops = {
+        stop(24.3, 53.7, "Hunt Fleshflay Raveners"),
+        stop(22.8, 54.4, "Check the western spawns"),
+        stop(22.7, 56.9, "Hunt the southwestern group"),
+        stop(26.9, 56.5, "Check the eastern spawns"),
+    },
+}
+
+-- Wiry Swoop spawns: https://www.foreverdb.app/en/forever/npcs/2969/wiry-swoop
+routes[6889] = {
+    id = "wiry-swoops-by-bloodhoof-village", mapID = 1412, name = "Wiry Swoops by Bloodhoof Village", loop = true,
+    stops = {
+        stop(39.5, 56.9, "Hunt swoops west of the village"),
+        stop(41.4, 62.6, "Check the southern grassland"),
+        stop(41.5, 65.3, "Hunt the southeastern swoops"),
+        stop(39.2, 65.8, "Check the southwestern spawns"),
+    },
+}
+
+-- Burning Exile spawns: https://www.foreverdb.app/en/forever/npcs/2760/burning-exile
+routes[7068] = {
+    npcIDs = { 2760 },
+    id = "circle-of-west-binding", mapID = 1417, name = "Circle of West Binding", loop = true,
+    stops = {
+        stop(25.4, 28.5, "Hunt Burning Exiles on the north side"),
+        stop(27.1, 29.0, "Check the northeastern spawns"),
+        stop(27.4, 31.3, "Hunt exiles on the east side"),
+        stop(26.3, 32.8, "Check the southern spawns"),
+        stop(24.4, 30.7, "Sweep the west side"),
+    },
+}
+
+-- Dreamfoil, Polestar_QuestDB Objects.lua; https://wowfdb.com/zones/azshara/map/?herb=dreamfoil
+routes[13463] = {
+    id = "northeastern-azshara-dreamfoil", mapID = 1447, name = "Northeastern Azshara Dreamfoil", loop = false,
+    stops = {
+        stop(75.5, 17.4, "Search the western herb site"),
+        stop(80.6, 19.4, "Check for Dreamfoil farther east"),
+        stop(81.4, 18.4, "Check the northeastern herb site"),
+        stop(79.8, 23.3, "Check the southern herb site"),
+    },
+}
+
+-- Stonescale Eel Swarm, Polestar_QuestDB object 180712; https://www.foreverdb.app/en/forever/items/13422/stonescale-eel
+routes[13422] = {
+    id = "steamwheedle-port-eel-swarms", mapID = 1446, name = "Steamwheedle Port eel swarms", loop = false,
+    stops = {
+        stop(66.6, 18.2, "Look for swarms north of the port"),
+        stop(67.7, 21.0, "Scan the port waterfront"),
+        stop(68.1, 23.0, "Check the coast south of the port"),
+        stop(67.5, 25.3, "Fish any swarms along the beach"),
+        stop(68.0, 27.8, "Check the southern swarm site"),
+    },
+}
+
+-- GoldScout's Azshara catch-grid center, approximate: https://wowgoldscout.com/item/13893
+routes[13893] = {
+    id = "bay-of-storms-open-water", mapID = 1447, name = "Bay of Storms open water", loop = false,
+    stops = { stop(52.5, 67.5, "Cast in open water near this area") },
+}
+
+-- Scalding Whelp spawns: https://www.foreverdb.app/en/forever/npcs/2725/scalding-whelp
+routes[4402] = {
+    npcIDs = { 2725 },
+    id = "lethlor-ravine-whelps", mapID = 1418, name = "Lethlor Ravine whelps", loop = false,
+    stops = {
+        stop(73.4, 56.8, "Hunt the northern Scalding Whelps"),
+        stop(75.1, 61.6, "Check the eastern spawns"),
+        stop(74.9, 65.0, "Hunt the southern whelps"),
+        stop(72.2, 65.4, "Check the southwestern spawns"),
+    },
+}
+
+-- Icecap nodes: https://foreverbase.org/en/db/object/176588/
+routes[13467] = {
+    id = "icecap-snowfields-west-of-everlook", mapID = 1452, name = "Icecap snowfields west of Everlook", loop = false,
+    stops = {
+        stop(54.4, 30.4, "Search the northwestern Icecap site"),
+        stop(56.0, 33.6, "Check the snowfields to the southeast"),
+        stop(53.7, 42.0, "Search the southwestern site"),
+        stop(56.1, 43.6, "Check for Icecap farther east"),
+    },
+}
+
+-- ForeverFishing GuideData.lua (Myizz Luckycatch); https://www.foreverdb.app/en/forever/items/6362/raw-rockscale-cod
+routes[6362] = {
+    id = "booty-bay-waterfront", mapID = 1434, name = "Booty Bay waterfront", loop = false,
+    stops = {
+        stop(27.6, 77.0, "Start near the fishing trainer"),
+        stop(26.9, 73.4, "Cast into Booty Bay from the waterfront"),
+    },
+}
