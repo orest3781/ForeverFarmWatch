@@ -30,9 +30,9 @@ local function hasGross(report)
     return report.estimatedPerHour ~= nil or (report.estimatedKnownPerHour or 0) > 0 or (report.estimatedPriced or 0) > 0
 end
 
-local function opening(report)
+function ns.GetFarmOpeningEstimate(report, gross)
     local estimate = report.openingSales
-    if not showGross and estimate and estimate.knownPerHour ~= nil then
+    if not gross and estimate and estimate.knownPerHour ~= nil then
         return "Opening expected / hr", estimate.perHour, estimate.knownPerHour, estimate.basis
     end
     if hasGross(report) then
@@ -59,7 +59,7 @@ local function draw()
     local hasBoth = selected.openingSales and selected.openingSales.knownPerHour ~= nil and hasGross(selected)
     frame.switchEstimate:SetShown(hasBoth and true or false)
     frame.switchEstimate:SetText(showGross and "Use expected sales" or "Use gross estimate")
-    local title, expected, known, basis = opening(selected)
+    local title, expected, known, basis = ns.GetFarmOpeningEstimate(selected, showGross)
     local cashRate, status = ns.FarmPayoutRate(run, selected.elapsed)
     frame.actualTitle:SetText(run.net ~= nil and "Actual cash so far / hr" or "Confirmed cash / hr")
     frame.actual:SetText(cashRate and money(cashRate) or status)

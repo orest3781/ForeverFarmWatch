@@ -52,6 +52,16 @@ local function matchingRecipes(plans)
     return matches
 end
 
+function ns.FormatCraftReceipt(receipt)
+    local profession = receipt.profession or "Tailoring"
+    local skill = "Skill change unavailable"
+    if receipt.beforeRank and receipt.afterRank then
+        skill = receipt.beforeRank == receipt.afterRank and ("%s %d · No skill gain"):format(profession, receipt.afterRank)
+            or ("%s %d → %d"):format(profession, receipt.beforeRank, receipt.afterRank)
+    end
+    return ("Last craft · %s  ·  %s"):format(receipt.name, skill)
+end
+
 local function draw()
     local recipes = matchingRecipes(result and result[filter] or {})
     if selected then
@@ -72,14 +82,7 @@ local function draw()
         if (receipt.profession or "Tailoring") == profession then last = receipt; break end
     end
     panel.receipt:SetShown(last ~= nil)
-    if last then
-        local skill = "Skill change unavailable"
-        if last.beforeRank and last.afterRank then
-            skill = last.beforeRank == last.afterRank and ("%s %d · No skill gain"):format(profession,last.afterRank)
-                or ("%s %d → %d"):format(profession,last.beforeRank,last.afterRank)
-        end
-        panel.receipt:SetText(("Last craft · %s  ·  %s"):format(last.name, skill))
-    end
+    if last then panel.receipt:SetText(ns.FormatCraftReceipt(last)) end
     local sameProfession = pin and (pin.profession or "Tailoring") == profession
     local missingPin = sameProfession and filter == "all" and selected == pin.spellID
     for index = first, math.min(first + listSize - 1, #recipes) do

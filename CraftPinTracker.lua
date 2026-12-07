@@ -1,5 +1,10 @@
 local _, ns = ...
 local tracker, pinnedPlan
+local pinnedAction
+
+function ns.GetPinnedCraftAction()
+    return pinnedAction
+end
 
 -- Tooltips can reuse the carried-bag observation that drew the shopping list.
 function ns.PinnedReagent(itemID)
@@ -63,24 +68,29 @@ end
 function ns.RefreshCraftPinTracker()
     local pin = ns.GetCharacterSettings().craftPin
     if not pin then
-        pinnedPlan = nil
+        pinnedPlan, pinnedAction = nil, nil
         if tracker then tracker:Hide() end
         return
     end
     if not tracker then tracker = create() end
     tracker.title:SetText(pin.name)
     local plan, reason = ns.GetProfessionCraftPlan(pin.profession or "Tailoring", pin.spellID)
-    pinnedPlan = plan
+    pinnedPlan, pinnedAction = plan, nil
     local lines = {}
     if plan then
         for _, row in ipairs(plan.rows) do
             if row.missing > 0 then
+                if not pinnedAction then pinnedAction = ("Need %d %s  ·  %s"):format(row.missing, row.name, row.action) end
                 lines[#lines+1] = ("%s  %d / %d"):format(row.name, row.have, row.need)
                 lines[#lines+1] = "|cffdfc48c" .. row.action .. "|r"
             end
         end
-        if #lines == 0 then lines[1] = "|cff9bdfa1Ready to craft|r" end
+        if #lines == 0 then
+            pinnedAction = "Ready to craft"
+            lines[1] = "|cff9bdfa1Ready to craft|r"
+        end
     else
+        pinnedAction = reason
         lines[1] = reason
     end
     tracker.body:SetText(table.concat(lines, "\n"))

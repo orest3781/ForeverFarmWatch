@@ -180,6 +180,11 @@ local function report(run)
             name = last.name or (row and row.name) }
     end
     for key, value in pairs(breakdown(run)) do result[key] = value end
+    local focusID = run.focusItemID or run.itemID
+    local drop, part = run.loot[focusID], run.model[focusID]
+    result.focusItemID = focusID
+    result.focusName = run.focusName or (drop and drop.name) or (part and part.name) or run.name or ("Item %d"):format(focusID)
+    result.focusCount = drop and drop.count or 0
     if seconds > 0 then
         local factor = 3600 / seconds
         result.killsPerHour = run.kills * factor
@@ -201,6 +206,28 @@ function ns.IsSameFarmRoute(run, itemID)
     if not ns.GetFarmRouteID then return false end
     local requested = ns.GetFarmRouteID(itemID)
     return requested ~= nil and requested == (run.routeID or ns.GetFarmRouteID(run))
+end
+
+local function setFocus(run, farm)
+    run.focusItemID = farm.itemID
+    run.focusName = farm.name
+    if farm.yieldFarm then
+        for _, source in ipairs(farm.loot or {}) do
+            if source.itemID == farm.itemID then run.focusName = source.name break end
+        end
+    end
+end
+
+function ns.FocusTrackedRun(farm)
+    if active and farm and ns.IsSameFarmRoute(active, farm.itemID) and active.focusItemID ~= farm.itemID then
+        setFocus(active, farm)
+        changed()
+    end
+end
+
+function ns.FormatRunDrops(report)
+    local other = report.totalUnits - report.focusCount
+    return ("%s ×%d  ·  %d other %s"):format(report.focusName, report.focusCount, other, other == 1 and "item" or "items")
 end
 
 function ns.GetRouteRunReport(itemID)
@@ -301,6 +328,7 @@ local function startRun(farm, samplePace, firstKill)
             end
         end
     end
+    setFocus(run, farm)
     finish()
     run.routeID = routeID
     run.startingStock = ns.GetFarmCarriedStock and ns.GetFarmCarriedStock()

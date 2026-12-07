@@ -210,8 +210,8 @@ local function createJournal()
         row:SetScript("OnEnter", function(self)
             if not self.entry then return end
             local entry = self.entry
-            local summary = view == "rank" and ("%d looted items across %d timed runs."):format(entry.units, entry.runs) or
-                ("%d looted items in this run."):format(entry.totalUnits)
+            local summary = view == "rank" and ("%d looted items across %d timed runs."):format(entry.units, entry.runs)
+                or ns.FormatRunDrops(entry) .. "."
             if entry.elapsed > 0 then
                 local kills = view == "rank" and entry.kills or entry.allKills
                 summary = summary .. (" %.1f kills per hour."):format(kills * 3600 / entry.elapsed)

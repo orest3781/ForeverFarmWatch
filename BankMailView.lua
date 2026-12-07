@@ -71,22 +71,33 @@ local function draw()
         "No recorded transfers between known characters. Sign in on your bank alt, then collect a tracked attachment.")
 end
 
+local function moreRecent(a, b)
+    if a.at ~= b.at then return a.at > b.at end
+    return a.key < b.key
+end
+
+function ns.GetMailedFarmRuns(account, settled, seller)
+    local entries = {}
+    for owner, byRun in pairs(settled.byOwner or {}) do
+        local char = account.characters[owner]
+        for _, report in ipairs(char and char.runs or {}) do
+            local run = byRun[report.runID]
+            if run and (run.mailedUnits or 0) > 0 and (not seller or (run.bankSellers and run.bankSellers[seller])) then
+                entries[#entries + 1] = { owner=owner, farmer=char.name, report=report, settled=run,
+                    at=report.finishedAt, key=owner .. ":" .. report.runID }
+            end
+        end
+    end
+    table.sort(entries, moreRecent)
+    return entries
+end
+
 local function refresh()
     if not frame or not frame:IsShown() then return end
     local account = ns.GetFarmBankAccount()
     rows = {}
     if account and view == "runs" then
-        local settled = ns.GetFarmRunSettlements()
-        for owner, byRun in pairs(settled.byOwner or {}) do
-            local char = account.characters[owner]
-            for _, report in ipairs(char and char.runs or {}) do
-                local run = byRun[report.runID]
-                if run and (run.mailedUnits or 0) > 0 then
-                    rows[#rows + 1] = { owner = owner, farmer = char.name, report = report, settled = run, at = report.finishedAt,
-                        key = owner .. ":" .. report.runID }
-                end
-            end
-        end
+        rows = ns.GetMailedFarmRuns(account, ns.GetFarmRunSettlements())
     elseif account then
         for _, m in ipairs(ns.GetBankMailTransfers()) do
             local from, to = account.characters[m.from], account.characters[m.to]
@@ -94,11 +105,8 @@ local function refresh()
                 rows[#rows + 1] = { transfer = m, at = m.sentAt, key = m.key, sender = from.name, recipient = to.name }
             end
         end
+        table.sort(rows, moreRecent)
     end
-    table.sort(rows, function(a, b)
-        if a.at ~= b.at then return a.at > b.at end
-        return a.key < b.key
-    end)
     draw()
 end
 
@@ -172,9 +180,10 @@ local function create()
     else table.insert(UISpecialFrames, frame:GetName()) end
 end
 
-function ns.OpenFarmBankMail()
+function ns.OpenFarmBankMail(tab)
     if not frame then create() end
     view = view or "runs"
+    if tab == "runs" then view, page = "runs", 1 end
     if not page or not ns.ActivateFarmWorkspacePage then page = 1 end
     if ns.ActivateFarmWorkspacePage then ns.ActivateFarmWorkspacePage("mail") end
     frame:Show()

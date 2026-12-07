@@ -332,7 +332,49 @@ ns.OpenNextFarm()
 assert(pages.next.empty:IsShown() and not pages.next.detail:IsShown())
 local overview = ns.CreateFarmHome(window.content)
 overview:Show()
-assert(overview.hero.open.text=="Browse farms" and overview.route.title.text=="No tracked route")
+assert(overview.hero.open.text=="Browse farms" and overview.route.open.text=="Professions")
+do
+    local db = ns.GetCharacterSettings()
+    local oldAction = ns.GetPinnedCraftAction
+    ns.GetPinnedCraftAction = function() return "Buy 1 Blue Dye" end
+    db.craftPin = {name="Azure Silk Cloak"}
+    overview.scripts.OnUpdate(overview,1)
+    assert(overview.pinAction.text=="Buy 1 Blue Dye" and overview.receipt.text=="")
+    db.craftPin = nil
+    local previous = db.craftReceipts
+    db.craftReceipts = {{name="Azure Silk Cloak",beforeRank=153,afterRank=154,craftedAt=9999999999}}
+    overview.scripts.OnUpdate(overview,1)
+    assert(overview.receipt.text:find("Tailoring 153 → 154",1,true) and overview.pinAction.text=="")
+    db.craftReceipts,ns.GetPinnedCraftAction = previous,oldAction
+end
+do
+    local focus = {itemID=3182, name="Spider's Silk", mapID=1442, zone="Stonetalon Mountains"}
+    local pick = {itemID=6358, name="Oily Blackmouth", target={itemID=6358, name="Oily Blackmouth", zone="The Barrens"}}
+    local reads, maps, step = 0, 0, 1
+    local oldRecs, oldTracked, oldMap, oldRun = ns.GetFarmRecommendations, ns.GetTrackedFarmTarget, ns.ShowFarmMap, ns.OpenRouteRun
+    ns.GetFarmRecommendations = function() reads=reads+1; return {best=pick,rows={pick},bestBasis="route"} end
+    ns.GetTrackedFarmTarget = function() return focus end
+    ns.CanShowFarmMap = function() return true end
+    ns.ShowFarmMap = function(t) assert(t==focus); maps=maps+1 end
+    ns.OpenRouteRun = function(t) assert(t==focus); step=step+1 end
+    overview:Refresh()
+    assert(overview.hero.heading.text=="Tracked farm" and overview.hero.title.text==focus.name and overview.mapID==1442)
+    assert(overview.route.title.text==pick.name)
+    overview.hero.mapButton.scripts.OnClick()
+    overview.hero.run.scripts.OnClick()
+    assert(maps==1 and step==2)
+    ns.GetArmedRouteID = function() return ns.GetFarmRouteID(focus) end
+    overview.scripts.OnUpdate(overview,1)
+    assert(overview.hero.heading.text=="Waiting for first route kill" and overview.hero.arm.text=="Cancel first-kill start")
+    recorded = {itemID=3182,focusName=focus.name,focusCount=0,totalUnits=34,elapsed=1203,allKills=30}
+    overview.scripts.OnUpdate(overview,1)
+    assert(overview.hero.heading.text=="Recording now" and overview.hero.value.text=="0 looted")
+    assert(overview.hero.basis.text:find("34 other items",1,true) and not overview.hero.arm:IsShown() and reads==1)
+    recorded = nil
+    ns.GetArmedRouteID = function() return nil end
+    ns.GetFarmRecommendations, ns.GetTrackedFarmTarget, ns.ShowFarmMap, ns.OpenRouteRun = oldRecs, oldTracked, oldMap, oldRun
+    ns.CanShowFarmMap = function() return false end
+end
 -- The same saved run goes from unsold to a partial payment to a genuine zero after fees.
 date = os.date
 local saved = {runID=1, itemID=3182, name="Spider's Silk", elapsed=1200, finishedAt=1700000030,
@@ -342,6 +384,24 @@ local cash = {knownNet=0,net=0,totalUnits=2,remainingUnits=2,attributedUnits=0,m
 ns.GetRouteRunHistory = function() return {saved} end
 ns.GetFarmRunSettlements = function() return {byRunID={[1]=cash},byOwner={owner={[1]=cash}},meta={complete=true}} end
 ns.GetFarmBankAccount = function() return {characters={owner={name="Farmer",runs={saved}}}} end
+saved.estimatedKnownPerHour,saved.estimatedPriced = 1200,1
+overview:Refresh()
+assert(overview.last.detail.text:find("≥ 12s",1,true) and overview.last.info.text:find("2 awaiting match",1,true))
+do
+    local oldAccount, oldDraft, oldPayout = ns.GetFarmBankAccount, ns.GetBankDraftOptions, ns.OpenRunPayouts
+    ns.GetFarmBankAccount = function() return oldAccount(),"bank" end
+    ns.GetBankDraftOptions = function() return {self=true} end
+    cash.bankSellers = {bank={soldUnits=1,inTransitUnits=0,heldUnits=1}}
+    overview:Refresh()
+    assert(overview.last.heading.text=="Latest mailed run" and overview.last.place.text:find("Farmer",1,true))
+    assert(overview.last.detail.text:find("1 sold here",1,true))
+    ns.OpenRunPayouts = function(report,owner) assert(report==saved and owner=="owner") end
+    overview.last.open.scripts.OnClick()
+    cash.bankSellers = {other=cash.bankSellers.bank}
+    overview:Refresh()
+    assert(overview.last.heading.text=="Latest run" and overview.latestOwner==nil)
+    ns.GetFarmBankAccount, ns.GetBankDraftOptions, ns.OpenRunPayouts = oldAccount, oldDraft, oldPayout
+end
 ns.OpenRunJournal()
 pages.runs.history.scripts.OnClick()
 assert(pages.runs.rows[1].rate.text=="Awaiting sales" and not pages.runs.browse:IsShown())

@@ -29,7 +29,9 @@ Each item shows up to three observed unit buyouts with quantities and the total 
 
 TradeSkillMaster supplies market prices and sales history. Auctionator can supply auction prices. The profession planner reads the installed OneForAll recipe, reagent, trainer, and gathering catalogs. Open your character’s own profession window to refresh learned recipes.
 
-In **Farm catalog**, try typing `Stonetalon spider` to find a drop by name and zone. Track the drop and click **Start on first kill**. Your first route kill starts the timer and counts toward the run. The minus button on the tracker collapses it and keeps recording. Switching between drops at the same camp also keeps the run going.
+In **Farm catalog**, try typing `Stonetalon spider` to find a drop by name and zone. Track Spider's Silk and open **Overview** to see the farm, current stop, and map at the top. Click **Start on first kill**. You can open **Run details**, browse earlier runs, and choose **Keep waiting**. Your first qualifying kill starts the timer and counts as kill one.
+
+The expanded tracker and **Run details** show the number of your selected drop and the number of other items looted. Switching drops at the same camp keeps the timer and all loot, and shows how many of the newly selected drop you have collected since the run began. The finished report remembers the last drop you chose. Use the minus button on the floating tracker to collapse it during play.
 
 Click **All zones** in **Farm catalog** or **Farm next** to cycle through **Current zone**, **Current area**, and **All zones**. This choice follows your character as you travel and also applies to the Overview recommendation. In Stonetalon Mountains, the zone includes Spider’s Silk and Raw Sagefish. The area filter shows the spider route in Sishir Canyon and the fishing route at Mirkfallon Lake. Use Current zone for routes without a named area.
 

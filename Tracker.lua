@@ -185,7 +185,9 @@ local function createCard()
     frame.runStats = runLine()
     frame.runLoot = runLine(frame.runStats)
     frame.runLoot:SetWordWrap(true)
-    frame.runValue = runLine(frame.runLoot)
+    frame.runFocus = runLine(frame.runLoot)
+    frame.runFocus:SetWordWrap(true)
+    frame.runValue = runLine(frame.runFocus)
     frame.runComparison = runLine(frame.runValue)
     frame.runStats:SetTextColor(0.70, 0.91, 0.84)
 
@@ -215,6 +217,7 @@ function ns.UpdateRunTracker(report)
     local compare = recording and report.hasModel or false
     local armed = ns.GetArmedRouteID() == ns.GetFarmRouteID(target)
     local compact = characterSettings().trackerCompact
+    card.title:SetText(compact and recording and report.focusName or tracksYield() and (target.yieldModel or target).name or target.name)
     card.compactStatus:SetShown(compact and (recording or armed) or false)
     card.progress:SetShown(not compact or not (recording or armed))
     local npcs = ns.GetFarmTargetNPCIDs(target)
@@ -223,6 +226,7 @@ function ns.UpdateRunTracker(report)
     card.firstKill:SetText(armed and "Cancel first-kill start" or "Start on first kill")
     card.runStats:SetShown(not compact and (recording or armed))
     card.runLoot:SetShown(not compact and recording)
+    card.runFocus:SetShown(not compact and recording)
     card.runValue:SetShown(not compact and recording)
     card.runComparison:SetShown(not compact and compare)
     local runID = compare and report.runID or nil
@@ -231,7 +235,7 @@ function ns.UpdateRunTracker(report)
         ns.RefreshTrackedYield()
     end
     if compact then
-        card.compactStatus:SetText(recording and ("Recording %s · %d kills"):format(ns.FormatRunTime(report.elapsed), report.allKills)
+        card.compactStatus:SetText(recording and ("Recording %s · %d kills · %d looted"):format(ns.FormatRunTime(report.elapsed), report.allKills, report.focusCount)
             or armed and "Waiting for first route kill" or "")
         card:SetHeight(47)
         return
@@ -246,6 +250,7 @@ function ns.UpdateRunTracker(report)
     card.runStats:SetText(("Recording %s  ·  %s"):format(ns.FormatRunTime(report.elapsed), kills))
     local loot = report.lastLoot
     card.runLoot:SetText(loot and ("Last loot: %s ×%d"):format(loot.name, loot.count) or "Waiting for loot")
+    card.runFocus:SetText(ns.FormatRunDrops(report))
     local amount = report.grossPerHour or report.grossKnownPerHour
     local value = ns.FormatMoney(amount and math.floor(amount + 0.5))
     card.runValue:SetText(("Loot value %s/hr%s  ·  Items %d"):format(value, report.unknownItems > 0 and " (partial)" or "", report.totalUnits))
@@ -254,7 +259,7 @@ function ns.UpdateRunTracker(report)
             and math.floor(100 * report.modeledPerHour / report.estimatedPerHour + 0.5)
         card.runComparison:SetText(pace and ("Modeled loot  %d%% of estimate"):format(pace) or "Modeled comparison pending")
     end
-    local height = 145 + card.runStats:GetStringHeight() + card.runLoot:GetStringHeight() + card.runValue:GetStringHeight() + 20
+    local height = 145 + card.runStats:GetStringHeight() + card.runLoot:GetStringHeight() + card.runFocus:GetStringHeight() + card.runValue:GetStringHeight() + 25
     if compare then height = height + card.runComparison:GetStringHeight() + 5 end
     card:SetHeight(math.ceil(height))
 end
@@ -307,7 +312,6 @@ local function drawCard()
     local getIcon = C_Item and C_Item.GetItemIconByID or GetItemIcon
     card.icon:SetTexture(getIcon and getIcon(target.itemID) or 134400)
     local hourly = tracksYield()
-    card.title:SetText(hourly and (target.yieldModel or target).name or target.name)
     if hourly then
         ns.RefreshTrackedYield()
     else
@@ -328,7 +332,10 @@ local function setTarget(nextTarget)
     local id = ns.GetTrackedItemID()
     if previousID ~= id then
         local run = ns.GetActiveRouteRun()
-        if run and (not id or not ns.IsSameFarmRoute(run, id)) then ns.StopRouteRun() end
+        if run then
+            if target and ns.IsSameFarmRoute(run, id) then ns.FocusTrackedRun(target)
+            else ns.StopRouteRun() end
+        end
         local armed = ns.GetArmedRouteID()
         if armed and (not target or armed ~= ns.GetFarmRouteID(target)) then ns.DisarmRouteRun() end
     end

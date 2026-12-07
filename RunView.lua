@@ -89,6 +89,11 @@ local function loadHistory(runID)
     if #history > 0 then historyIndex = 1 end
 end
 
+local function waitingForKill()
+    local armed = ns.GetArmedRouteID()
+    return armed ~= nil and armed == ns.GetFarmRouteID(viewed)
+end
+
 local function drawReport(active)
     if not (panel and panel:IsShown() and viewed) then return end
     if historyRevision ~= ns.GetRouteHistoryRevision() then
@@ -96,34 +101,37 @@ local function drawReport(active)
         reprice()
     end
     local live = active and ns.IsSameFarmRoute(active, viewed.itemID) and active or nil
-    local index = historyIndex or (not live and #history > 0 and 1)
+    local waiting = waitingForKill()
+    local current = live ~= nil or waiting
+    local index = historyIndex or (not current and #history > 0 and 1)
     local report = index and history[index] or live
     local isActive = report and report.active
     panel.payouts.report = index and report or nil
     panel.payouts:SetEnabled(panel.payouts.report ~= nil)
-    local title = report and report.name or (viewed.yieldModel or viewed).name
+    local title = report and report.name or viewed.name
     panel.name:SetText(title)
     local status = isActive and "Recording" or index == 1 and "Last finished run" or report and "Finished run" or "Ready"
-    if not report and ns.GetArmedRouteID() == ns.GetFarmRouteID(viewed) then status = "Waiting for first route kill" end
+    if waiting and not report then status = "Waiting for first route kill" end
     if report and not isActive and report.finishedAt and date then
         status = status .. "  ·  " .. date("%b %d, %Y %H:%M", report.finishedAt)
     end
     if report and report.level then status = status .. "  ·  Level " .. report.level end
     local zone = report and report.zone or viewed.zone
     panel.status:SetText(status .. (zone and ("  ·  " .. zone) or ""))
-    panel.historyPosition:SetText(index and ("Saved %d of %d"):format(index, #history)
-        or live and ("Live  ·  %d saved"):format(#history) or "")
+    panel.historyPosition:SetText(index and ("Saved %d of %d%s"):format(index, #history, waiting and " · Armed" or "")
+        or current and ("%s  ·  %d saved"):format(waiting and "Armed" or "Live", #history) or "")
     panel.historyNav:SetShown(#history > 0)
-    panel.newer:SetEnabled(index and (index > 1 or live ~= nil) or false)
+    panel.newer:SetEnabled(index and (index > 1 or current) or false)
     panel.older:SetEnabled((index or 0) < #history)
-    panel.latest:SetText(live and "Live" or "Latest")
-    panel.latest:SetEnabled(index and (live ~= nil or index > 1) or false)
+    panel.latest:SetText(waiting and "Waiting" or live and "Live" or "Latest")
+    panel.latest:SetEnabled(index and (current or index > 1) or false)
     local kills = report and report.allKills or 0
     local units = report and report.totalUnits or 0
     local killsText = report and report.killFilter and ("%d kills (%d target)"):format(kills, report.kills)
         or ("%d kills"):format(kills)
     local timing = report and (report.startMode == "firstKill" and "from first kill" or "from manual start") or "elapsed"
     panel.stats:SetText(("%s %s    ·    %s    ·    %d items"):format(ns.FormatRunTime(report and report.elapsed), timing, killsText, units))
+    panel.drops:SetText(report and ns.FormatRunDrops(report) or "")
     local partial = report and report.unknownItems > 0
     local valued = report and (report.grossPerHour or report.grossKnownPerHour)
     panel.actual:SetText(money(valued) .. (partial and "*" or ""))
@@ -159,7 +167,8 @@ local function drawReport(active)
         local note = partial and ("  ·  *%d unpriced item types"):format(report.unknownItems) or ""
         panel.total:SetText(("Total %s (includes %s coin)%s"):format(money(total), money(report.coin), note))
     else
-        panel.total:SetText("All personal loot counts from Start to Finish, including travel.")
+        panel.total:SetText(waiting and "Your first qualifying kill starts the clock and counts as kill one."
+            or "All personal loot counts from Start to Finish, including travel.")
     end
     local items = report and report.items or {}
     local pages = math.max(1, math.ceil(#items / PAGE_SIZE))
@@ -175,13 +184,17 @@ local function drawReport(active)
         end
     end
     panel.empty:SetShown(#items == 0)
-    panel.empty:SetText(isActive and "Recording. Items appear here as you loot them." or report and "This run recorded no items." or "Start a run to record what you loot.")
+    panel.empty:SetText(isActive and "Recording. Items appear here as you loot them." or report and "This run recorded no items."
+        or waiting and "Loot recording begins with your first route kill." or "Start a run to record what you loot.")
     panel.pages:SetText(("%d / %d"):format(page, pages))
     panel.prev:SetEnabled(page > 1)
     panel.next:SetEnabled(page < pages)
     panel.action:SetText(isActive and "Finish run" or active and "View active run"
+        or waiting and (index and "Back to waiting" or "Keep waiting")
         or not currentFarm and "Route unavailable" or historyIndex and "Start new run" or "Start run")
     panel.action:SetEnabled(active ~= nil or currentFarm ~= nil)
+    panel.startNow:SetShown(waiting and currentFarm ~= nil)
+    panel.priceNote:SetShown(not panel.startNow:IsShown())
 end
 
 function ns.IsRouteRunReportShown()
@@ -213,30 +226,42 @@ function ns.OnRouteRunChanged()
     if ns.UpdateRunTracker then ns.UpdateRunTracker(active) end
 end
 
-local function toggleRun()
+local function toggleRun(overrideWait)
     local active = ns.GetActiveRouteRun()
     if active then
         if ns.IsSameFarmRoute(active, viewed.itemID) and not historyIndex then
             ns.StopRouteRun()
         else
             local tracked = ns.GetTrackedFarmTarget()
-            if tracked and ns.IsSameFarmRoute(active, tracked.itemID) then ns.OpenRouteRun(tracked) end
+            ns.OpenRouteRun(tracked and ns.IsSameFarmRoute(active, tracked.itemID) and tracked or active)
+        end
+        return
+    end
+    if waitingForKill() and not overrideWait then
+        if historyIndex then
+            page, historyIndex = 1, nil
+            drawReport(nil)
+        else
+            panel:Hide()
         end
         return
     end
     currentFarm = availableFarm(viewed.itemID)
     if not currentFarm then drawReport(nil) return end
-    if ns.GetTrackedItemID() ~= viewed.itemID then ns.ToggleTracking(currentFarm, true) end
-    if ns.GetTrackedItemID() == viewed.itemID then
+    local farm = currentFarm
+    local tracked = ns.GetTrackedFarmTarget()
+    if overrideWait and tracked and ns.IsSameFarmRoute(tracked, farm.itemID) then farm = tracked end
+    if ns.GetTrackedItemID() ~= farm.itemID then ns.ToggleTracking(farm, true) end
+    if ns.GetTrackedItemID() == farm.itemID then
         page, historyIndex = 1, nil
-        if ns.StartRouteRun(currentFarm, suggestedPace) then suggestedPace = nil end
+        if ns.StartRouteRun(farm, suggestedPace) then suggestedPace = nil end
     end
 end
 
 local function moveHistory(offset)
     local active = ns.GetActiveRouteRun()
     local live = active and ns.IsSameFarmRoute(active, viewed.itemID)
-    local index = (historyIndex or (live and 0 or 1)) + offset
+    local index = (historyIndex or ((live or waitingForKill()) and 0 or 1)) + offset
     if index < 0 or index > #history then return end
     page, historyIndex = 1, index > 0 and index or nil
     drawReport(active)
@@ -245,7 +270,7 @@ end
 local function createPanel()
     panel = CreateFrame("Frame", "ForeverFarmWatchRunFrame", UIParent, "BackdropTemplate")
     panel:Hide()
-    panel:SetSize(464, 495)
+    panel:SetSize(464, 517)
     panel:SetPoint("CENTER", UIParent, "CENTER", 40, 0)
     panel:SetFrameStrata("FULLSCREEN_DIALOG")
     panel:SetClampedToScreen(true)
@@ -306,15 +331,16 @@ local function createPanel()
     panel.cash = text(panel, "GameFontHighlightSmall", 17, 239, 430)
     panel.pace = text(panel, "GameFontHighlightSmall", 17, 258, 430)
     panel.total = text(panel, "GameFontHighlightSmall", 17, 280, 430)
-    text(panel, "GameFontNormalSmall", 17, 305, 195, "Item received")
-    text(panel, "GameFontNormalSmall", 220, 305, 38, "Qty")
-    text(panel, "GameFontNormalSmall", 266, 305, 92, "Total value")
-    text(panel, "GameFontNormalSmall", 366, 305, 81, "Price source")
+    panel.drops = text(panel, "GameFontHighlight", 17, 302, 430)
+    text(panel, "GameFontNormalSmall", 17, 327, 195, "Item received")
+    text(panel, "GameFontNormalSmall", 220, 327, 38, "Qty")
+    text(panel, "GameFontNormalSmall", 266, 327, 92, "Total value")
+    text(panel, "GameFontNormalSmall", 366, 327, 81, "Price source")
     panel.rows = {}
     for i = 1, PAGE_SIZE do
         local row = CreateFrame("Frame", nil, panel)
         row:SetSize(430, 20)
-        row:SetPoint("TOPLEFT", 17, -327 - (i - 1) * 20)
+        row:SetPoint("TOPLEFT", 17, -349 - (i - 1) * 20)
         row.item = text(row, "GameFontHighlightSmall", 0, 0, 198)
         row.item:SetWordWrap(false)
         row.qty = text(row, "GameFontHighlightSmall", 203, 0, 42)
@@ -322,19 +348,23 @@ local function createPanel()
         row.source = text(row, "GameFontHighlightSmall", 349, 0, 82)
         panel.rows[i] = row
     end
-    panel.empty = text(panel, "GameFontHighlightSmall", 17, 334, 420, "No items recorded.")
+    panel.empty = text(panel, "GameFontHighlightSmall", 17, 356, 420, "No items recorded.")
     panel.prev = button(panel, "Prev", 50, function() page = math.max(1, page - 1) refresh() end)
     panel.prev:SetPoint("BOTTOMLEFT", 15, 52)
-    panel.pages = text(panel, "GameFontHighlightSmall", 77, 428, 52)
+    panel.pages = text(panel, "GameFontHighlightSmall", 77, 450, 52)
     panel.next = button(panel, "Next", 50, function() page = page + 1 refresh() end)
     panel.next:SetPoint("BOTTOMLEFT", 124, 52)
-    panel.action = button(panel, "Start run", 132, toggleRun)
+    panel.action = button(panel, "Start run", 132, function() toggleRun(false) end)
     panel.action:SetPoint("BOTTOMRIGHT", -15, 13)
     panel.payouts = button(panel, "Run payouts", 104, function(self)
         if self.report then ns.OpenRunPayouts(self.report) end
     end)
     panel.payouts:SetPoint("BOTTOMLEFT", 15, 13)
-    text(panel, "GameFontHighlightSmall", 126, 466, 182, "Loot values use gross prices.")
+    panel.priceNote = text(panel, "GameFontHighlightSmall", 126, 488, 182, "Loot values use gross prices.")
+    panel.startNow = button(panel, "Start now", 104, function()
+        if waitingForKill() and not ns.GetActiveRouteRun() then toggleRun(true) end
+    end)
+    panel.startNow:SetPoint("BOTTOMLEFT", 126, 13)
 end
 
 local function openRun(target, saved, showHistory, samplePace)
