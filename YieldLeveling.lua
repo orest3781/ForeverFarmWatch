@@ -54,7 +54,8 @@ ns.AddYieldFarm({
         { itemID = 783, name = "Light Hide", units = 3, sampleSize = 42, skinning = true },
     },
 }, {
-    id = "stendels-pond-to-alexston-farmstead", name = "Stendel's Pond to Alexston Farmstead", loop = false,
+    id = "stendels-pond-to-alexston-farmstead", name = "Stendel's Pond to Alexston Farmstead",
+    areas = { ["Stendel's Pond"] = 919, ["Alexston Farmstead"] = 219 }, loop = false,
     stops = {
         { x = 45.5, y = 61.1, label = "Look for Goretusks at Stendel's Pond" },
         { x = 40.9, y = 65.2, label = "Check the edge of Moonbrook" },
@@ -82,7 +83,8 @@ ns.AddYieldFarm({
         { itemID = 2589, name = "Linen Cloth", units = 1, sampleSize = 19 },
     },
 }, {
-    id = "thistlefur-village-shaman-camps", name = "Thistlefur Village shaman camps", loop = false,
+    id = "thistlefur-village-shaman-camps", name = "Thistlefur Village shaman camps",
+    areas = { ["Thistlefur Village"] = 2301 }, loop = false,
     stops = {
         { x = 35.6, y = 32.2, label = "Search the northern village for shamans" },
         { x = 37.6, y = 35.4, label = "Hunt the shamans southeast of the first camp" },
@@ -109,7 +111,8 @@ ns.AddYieldFarm({
         { itemID = 4235, name = "Heavy Hide", units = 2, sampleSize = 125, skinning = true },
     },
 }, {
-    id = "darrow-hill-yeti-hunting-grounds", name = "Darrow Hill yeti hunting grounds", loop = false,
+    id = "darrow-hill-yeti-hunting-grounds", name = "Darrow Hill yeti hunting grounds",
+    areas = { ["Darrow Hill"] = 1056 }, loop = false,
     stops = {
         { x = 47.5, y = 31.0, label = "Hunt Cave Yetis at Darrow Hill" },
         { x = 46.4, y = 32.4, label = "Check the southern yeti spawns" },
@@ -136,7 +139,8 @@ ns.AddYieldFarm({
         { itemID = 4304, name = "Thick Leather", units = 1, sampleSize = 11, skinning = true },
     },
 }, {
-    id = "eastwind-shore-crab-spawns", name = "Eastwind Shore crab spawns", loop = false,
+    id = "eastwind-shore-crab-spawns", name = "Eastwind Shore crab spawns",
+    areas = { ["Eastwind Shore"] = 4212 }, loop = false,
     stops = {
         { x = 73.4, y = 61.0, label = "Hunt the northern Sand Crawlers" },
         { x = 71.8, y = 63.7, label = "Look for crawlers on Eastwind Shore" },

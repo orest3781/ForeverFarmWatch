@@ -5,6 +5,7 @@ local waiting, refreshQueued, ticker
 local PAGE_SIZE = 5
 local SALES_PAGE_SIZE = 3
 local salesPage = 1
+local location
 
 local function label(parent, font, x, y, width, height)
     local fs = parent:CreateFontString(nil, "OVERLAY", font)
@@ -314,7 +315,7 @@ local function draw()
         end
     end
     panel.empty:SetShown(#rows == 0)
-    panel.empty:SetText(mode == "gathering" and "No gathering routes are available right now. Try My level for combat routes."
+    panel.empty:SetText(ns.FarmLocationEmpty(location) or mode == "gathering" and "No gathering routes are available right now. Try My level for combat routes."
         or not level and "Your character level is unavailable. Try Gathering or refresh once your level appears."
         or "No mapped combat route fits your level yet. Choose Gathering to see gathering routes.")
     drawDetail()
@@ -330,7 +331,9 @@ local function refresh()
     if not panel or not panel:IsShown() then return end
     local level = UnitLevel("player")
     if levelUp and (not level or level < levelUp) then level = levelUp else levelUp = nil end
-    result = ns.GetFarmRecommendations(mode, level, basis)
+    location = ns.ReadFarmLocation()
+    panel.locationFilter:ShowLocation(location)
+    result = ns.GetFarmRecommendations(mode, level, basis, location)
     local oldID = selected and selected.itemID
     local seen, index = {}, nil
     rows, waiting = {}, false
@@ -434,12 +437,14 @@ local function createPanel()
     panel.refresh = button(panel, "Refresh prices", 540, 14, 114, refresh)
     coloredBlock(panel, "ARTWORK", 16, 51, 665, 1, 0.54, 0.52, 0.39, 0.65)
     coloredBlock(panel, "ARTWORK", 260, 66, 1, 424, 0.54, 0.52, 0.39, 0.45)
-    panel.count = label(panel, "GameFontNormalSmall", 18, 67, 230, 15)
+    panel.locationFilter = ns.CreateFarmLocationButton(panel, 234, refresh)
+    panel.locationFilter:SetPoint("TOPLEFT", 16, -61)
+    panel.count = label(panel, "GameFontNormalSmall", 18, 95, 230, 15)
     panel.rows = {}
     for i = 1, PAGE_SIZE do
         local row = CreateFrame("Button", nil, panel)
         row:SetSize(234, 59)
-        row:SetPoint("TOPLEFT", 16, -88 - (i - 1) * 63)
+        row:SetPoint("TOPLEFT", 16, -115 - (i - 1) * 63)
         row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
         row.mark = coloredBlock(row, "BACKGROUND", 0, 0, 234, 59, 0.24, 0.41, 0.39, 0.57)
         row.name = label(row, "GameFontHighlight", 8, 4, 221, 17)
@@ -499,6 +504,7 @@ local function createPanel()
         drawSales()
     end)
     panel:SetScript("OnShow", function(self)
+        ns.RegisterFarmLocationEvents(self)
         self:RegisterEvent("PLAYER_LEVEL_UP")
         self:RegisterEvent("GET_ITEM_INFO_RECEIVED")
         ticker = C_Timer.NewTicker(60, refresh)
@@ -514,6 +520,8 @@ local function createPanel()
         if event == "PLAYER_LEVEL_UP" then
             levelUp = tonumber(value)
             refresh()
+        elseif ns.IsFarmLocationEvent(event) then
+            if ns.FarmLocationChanged(location, ns.ReadFarmLocation()) then refresh() end
         elseif success and waiting and not refreshQueued then
             refreshQueued = true
             C_Timer.After(0, function()

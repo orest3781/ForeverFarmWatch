@@ -39,7 +39,8 @@ routes[12365] = {
 -- Screeching Harpy spawns: https://www.foreverdb.app/en/forever/npcs/4100/screeching-harpy
 routes[5117] = {
     npcIDs = { 4100 },
-    id = "screeching-canyon-harpies", mapID = 1441, name = "Screeching Canyon harpies", loop = false,
+    id = "screeching-canyon-harpies", mapID = 1441, name = "Screeching Canyon harpies",
+    areas = { ["The Screeching Canyon"] = 483 }, loop = false,
     stops = {
         stop(27.6, 47.5, "Hunt the northern harpies"),
         stop(28.1, 50.5, "Check the eastern flock"),
@@ -75,7 +76,8 @@ routes[8150] = {
 -- Fleshflay Ravener, Polestar_QuestDB Npcs.lua; https://wowfah.com/npc/fleshflay-ravener-249228
 routes[14047] = {
     npcIDs = { 249228 },
-    id = "fleshflay-raveners-at-mournings-rest", mapID = 2482, name = "Fleshflay Raveners at Mourning's Rest", loop = true,
+    id = "fleshflay-raveners-at-mournings-rest", mapID = 2482, name = "Fleshflay Raveners at Mourning's Rest",
+    areas = { ["Mourning's Rest"] = true }, loop = true,
     stops = {
         stop(24.3, 53.7, "Hunt Fleshflay Raveners"),
         stop(22.8, 54.4, "Check the western spawns"),
@@ -98,7 +100,8 @@ routes[6889] = {
 -- Burning Exile spawns: https://www.foreverdb.app/en/forever/npcs/2760/burning-exile
 routes[7068] = {
     npcIDs = { 2760 },
-    id = "circle-of-west-binding", mapID = 1417, name = "Circle of West Binding", loop = true,
+    id = "circle-of-west-binding", mapID = 1417, name = "Circle of West Binding",
+    areas = { ["Circle of West Binding"] = 334 }, loop = true,
     stops = {
         stop(25.4, 28.5, "Hunt Burning Exiles on the north side"),
         stop(27.1, 29.0, "Check the northeastern spawns"),
@@ -121,7 +124,8 @@ routes[13463] = {
 
 -- Stonescale Eel Swarm, Polestar_QuestDB object 180712; https://www.foreverdb.app/en/forever/items/13422/stonescale-eel
 routes[13422] = {
-    id = "steamwheedle-port-eel-swarms", mapID = 1446, name = "Steamwheedle Port eel swarms", loop = false,
+    id = "steamwheedle-port-eel-swarms", mapID = 1446, name = "Steamwheedle Port eel swarms",
+    areas = { ["Steamwheedle Port"] = 977 }, loop = false,
     stops = {
         stop(66.6, 18.2, "Look for swarms north of the port"),
         stop(67.7, 21.0, "Scan the port waterfront"),
@@ -133,14 +137,16 @@ routes[13422] = {
 
 -- GoldScout's Azshara catch-grid center, approximate: https://wowgoldscout.com/item/13893
 routes[13893] = {
-    id = "bay-of-storms-open-water", mapID = 1447, name = "Bay of Storms open water", loop = false,
+    id = "bay-of-storms-open-water", mapID = 1447, name = "Bay of Storms open water",
+    areas = { ["Bay of Storms"] = 1227 }, loop = false,
     stops = { stop(52.5, 67.5, "Cast in open water near this area") },
 }
 
 -- Scalding Whelp spawns: https://www.foreverdb.app/en/forever/npcs/2725/scalding-whelp
 routes[4402] = {
     npcIDs = { 2725 },
-    id = "lethlor-ravine-whelps", mapID = 1418, name = "Lethlor Ravine whelps", loop = false,
+    id = "lethlor-ravine-whelps", mapID = 1418, name = "Lethlor Ravine whelps",
+    areas = { ["Lethlor Ravine"] = 339 }, loop = false,
     stops = {
         stop(73.4, 56.8, "Hunt the northern Scalding Whelps"),
         stop(75.1, 61.6, "Check the eastern spawns"),
@@ -162,7 +168,8 @@ routes[13467] = {
 
 -- ForeverFishing GuideData.lua (Myizz Luckycatch); https://www.foreverdb.app/en/forever/items/6362/raw-rockscale-cod
 routes[6362] = {
-    id = "booty-bay-waterfront", mapID = 1434, name = "Booty Bay waterfront", loop = false,
+    id = "booty-bay-waterfront", mapID = 1434, name = "Booty Bay waterfront",
+    areas = { ["Booty Bay"] = 35 }, loop = false,
     stops = {
         stop(27.6, 77.0, "Start near the fishing trainer"),
         stop(26.9, 73.4, "Cast into Booty Bay from the waterfront"),

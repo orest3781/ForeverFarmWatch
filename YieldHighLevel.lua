@@ -17,7 +17,8 @@ ns.AddYieldFarm({
         { itemID = 7079, name = "Globe of Water", units = 730, sampleSize = 4023 },
         { itemID = 7070, name = "Elemental Water", units = 533, sampleSize = 4023 },
     },
-}, { id = "irontree-pools", name = "Irontree pools", loop = true, stops = {
+}, { id = "irontree-pools", name = "Irontree pools",
+    areas = { ["Irontree Woods"] = 1767 }, loop = true, stops = {
     { x = 50.0, y = 26.9, label = "Clear the southern pool" },
     { x = 48.4, y = 24.3, label = "Check the western bank" },
     { x = 50.4, y = 23.2, label = "Hunt the northern pool" },

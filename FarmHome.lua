@@ -160,15 +160,21 @@ local function evidence(row)
 end
 
 local function drawPick(home, level)
-    local result = ns.GetFarmRecommendations("mine", level, "earnings")
+    home.location = ns.ReadFarmLocation()
+    local result = ns.GetFarmRecommendations("mine", level, "earnings", home.location)
     local row, hero = result.best, home.hero
     home.pick = row
     home.waitingForInfo = false
     for _, candidate in ipairs(result.rows) do
         if candidate.pendingItemInfo then home.waitingForInfo = true break end
     end
-    hero.heading:SetText(level and ("Recommended for level %d"):format(level) or "Recommended farm")
-    setTitle(hero.title, row and row.name or "Choose your first route", "GameFontNormalHuge", "GameFontNormalLarge")
+    local heading = level and ("Recommended for level %d"):format(level) or "Recommended farm"
+    if home.location.mode ~= "all" then
+        local place = home.location.mode == "area" and (home.location.area or "Current area") or (home.location.zone or "Current zone")
+        heading = heading .. "  ·  " .. place
+    end
+    hero.heading:SetText(heading)
+    setTitle(hero.title, row and row.name or (home.location.mode ~= "all" and "No matching local farm" or "Choose your first route"), "GameFontNormalHuge", "GameFontNormalLarge")
     local t = row and row.target
     local place = t and {t.zone or t.where} or {}
     local levelRange = t and ns.FarmLevelLabel(t)
@@ -177,7 +183,7 @@ local function drawPick(home, level)
     local amount = row and row.sortKnownPerHour
     hero.value:SetText(amount and ((row.sortPartial and "≥ " or "") .. rate(amount)) or (row and "Hourly estimate pending" or ""))
     hero.basis:SetText(row and (amount ~= nil and (row.usedCash and "Actual cash after confirmed costs" or "Expected proceeds after sale rates")
-        or "Time a run to measure this farm.") or "Browse farms by level or profession.")
+        or "Time a run to measure this farm.") or (home.location.mode ~= "all" and "Change the location filter in Farm catalog." or "Browse farms by level or profession."))
     hero.evidence:SetText(row and evidence(row) or "")
     hero.open:SetText(row and "View farm" or "Browse farms")
     local route = t and ns.GetFarmRoute(t)
@@ -320,15 +326,18 @@ function ns.CreateFarmHome(parent)
         drawPin()
     end
     home:SetScript("OnShow", function(self)
+        ns.RegisterFarmLocationEvents(self)
         self:RegisterEvent("GET_ITEM_INFO_RECEIVED")
         self:Refresh()
     end)
     home:SetScript("OnHide", function(self)
-        self:UnregisterEvent("GET_ITEM_INFO_RECEIVED")
+        self:UnregisterAllEvents()
         self.itemsReady = nil
     end)
-    home:SetScript("OnEvent", function(self, _, _, success)
-        if success and self.waitingForInfo then self.itemsReady = true end
+    home:SetScript("OnEvent", function(self, event, _, success)
+        if ns.IsFarmLocationEvent(event) then
+            if ns.FarmLocationChanged(self.location, ns.ReadFarmLocation()) then drawPick(self, self.level) end
+        elseif success and self.waitingForInfo then self.itemsReady = true end
     end)
     home:SetScript("OnUpdate", function(self, elapsed)
         -- Only the active session clock, stop and combat-safe map controls need

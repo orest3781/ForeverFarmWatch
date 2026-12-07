@@ -199,7 +199,7 @@ GameTooltip = {IsOwned=function() return false end, Hide=function() end}
 UnitLevel = function() return 36 end
 C_Timer.NewTicker = function() return {Cancel=function() end} end
 SlashCmdList = {}
-for _, name in ipairs({"Prices","VendorFarms","Opportunities","EventRoutes","FarmRoutes","Yield","YieldLeveling",
+for _, name in ipairs({"Prices","VendorFarms","Opportunities","EventRoutes","FarmRoutes","FarmLocation","Yield","YieldLeveling",
     "YieldHighLevel","Levels","YieldDetail","RunPayouts","FarmWatch","BankMailView","RunJournal","NextFarmView","FarmHome"}) do
     assert(loadfile(name..".lua"))("ForeverFarmWatch",ns)
 end
@@ -218,6 +218,62 @@ ns.GetFarmRecommendations = function() return {rows={},level=36} end
 ns.FormatRunTime = function() return "20:00" end
 ns.OpenFarmBrowser()
 local catalog = pages.farms
+local mapID, zone, area = 1442, "Stonetalon Mountains", "Sishir Canyon"
+C_Map = {GetBestMapForUnit=function(unit) assert(unit=="player"); return mapID end}
+GetRealZoneText = function() return zone end
+GetSubZoneText = function() return area end
+local spider = {itemID=3182,mapID=1442,zone="Stonetalon Mountains"}
+local lake = {itemID=21071,mapID=1442,zone="Stonetalon Mountains"}
+local maps = {
+    [8999]={mapType=5,parentMapID=1442}, [1442]={mapType=3,name="Les Serres-Rocheuses"},
+    [9000]={mapType=4,parentMapID=1442}, [1414]={mapType=2,name="Kalimdor"},
+}
+C_Map.GetMapInfo = function(id) return maps[id] end
+C_Map.GetAreaInfo = function(id) if id==2541 then return "Canyon de Sishir" end end
+mapID, zone, area = 8999, "Les Serres-Rocheuses", "Canyon de Sishir"
+local indoors = ns.ReadFarmLocation("area")
+assert(indoors.mapID==1442 and ns.MatchesFarmLocation(spider,indoors) and not ns.MatchesFarmLocation(lake,indoors))
+-- Dungeon maps stay separate, even when the zone text is stale during a transition.
+mapID = 9000
+assert(not ns.MatchesFarmLocation(spider,ns.ReadFarmLocation("zone")))
+-- Continent-only maps can still identify a zone through its localized name.
+mapID = 1414
+assert(ns.MatchesFarmLocation(lake,ns.ReadFarmLocation("zone")))
+mapID,zone,area = nil,"",""
+assert(not ns.MatchesFarmLocation(spider,ns.ReadFarmLocation("zone")))
+mapID,zone,area = 1442,"Stonetalon Mountains","Sishir Canyon"
+assert(catalog.locationFilter:GetText()=="All zones")
+catalog.locationFilter.scripts.OnClick(catalog.locationFilter)
+assert(catalog.locationFilter:GetText()=="Current zone" and ns.GetCharacterSettings().farmLocationMode=="zone")
+catalog.search:SetText("sagefish")
+assert(catalog.detailTitle.text=="Raw Sagefish")
+catalog.locationFilter.scripts.OnClick(catalog.locationFilter)
+assert(catalog.empty:IsShown() and catalog.empty.text:find("Sishir Canyon",1,true))
+catalog.search:SetText("")
+assert(catalog.detailTitle.text=="Spider's Silk")
+area = "Mirkfallon Lake"
+catalog.scripts.OnEvent(catalog, "ZONE_CHANGED")
+assert(catalog.detailTitle.text=="Raw Sagefish")
+ns.OpenFarmWatchItem(4306)
+assert(catalog.detailTitle.text=="Silk Cloth" and catalog.locationFilter:GetText()=="All zones (view)")
+assert(ns.GetCharacterSettings().farmLocationMode=="area")
+catalog.locationFilter.scripts.OnClick(catalog.locationFilter)
+assert(catalog.detailTitle.text=="Raw Sagefish" and catalog.locationFilter:GetText()=="Current area")
+ns.OpenNextFarm()
+assert(pages.next.locationFilter:GetText()=="Current area")
+area = ""
+pages.next.scripts.OnEvent(pages.next,"ZONE_CHANGED_INDOORS")
+assert(pages.next.empty.text:find("no named area",1,true))
+local scopedHome = ns.CreateFarmHome(window.content)
+scopedHome:Show()
+assert(scopedHome.hero.title.text=="No matching local farm")
+area = "Sishir Canyon"
+scopedHome.scripts.OnEvent(scopedHome,"ZONE_CHANGED")
+assert(scopedHome.hero.heading.text:find("Sishir Canyon",1,true))
+scopedHome:Hide()
+pages.next.locationFilter.scripts.OnClick(pages.next.locationFilter)
+ns.OpenFarmBrowser()
+assert(catalog.locationFilter:GetText()=="All zones")
 catalog.search:SetText("sToNeTaLon SpiDer")
 assert(catalog.detail:IsShown() and not catalog.empty:IsShown())
 catalog.search:SetText("[absent]")

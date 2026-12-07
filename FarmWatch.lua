@@ -12,6 +12,7 @@ local entries, visible, buttons, tabs = {}, {}, {}, {}
 local page = 1
 local searchWords = {}
 local levelOverride, levelUp
+local location, locationOverride
 
 local function playerLevel()
     -- PLAYER_LEVEL_UP can fire before UnitLevel reflects the new level.
@@ -164,7 +165,9 @@ local function drawDetails()
     window.empty:SetShown(selected == nil)
     if not selected then
         local mode = activeLevelMode()
-        if #searchWords > 0 then
+        if location.mode ~= "all" then
+            window.empty:SetText(ns.FarmLocationEmpty(location))
+        elseif #searchWords > 0 then
             window.empty:SetText("No matching farms in this view. Clear the search or change the level or category.")
         elseif mode == "mine" then
             window.empty:SetText("No combat farms in this tab at your level. Choose All levels or another tab.")
@@ -274,7 +277,7 @@ end
 
 local function selectEntry(entry)
     selected = entry
-    if entry and #searchWords == 0 then
+    if entry and #searchWords == 0 and location.mode == "all" and not locationOverride then
         ForeverFarmWatchDB.lastItem[ForeverFarmWatchDB.filter] = entry.target.itemID
     end
     drawRows()
@@ -286,12 +289,15 @@ local function higherYield(a, b)
     return a.target.name < b.target.name
 end
 
-local function applyFilter(key, requestedID)
+local function applyFilter(key, requestedID, currentLocation)
     local db = ForeverFarmWatchDB
     db.filter = key
     visible = {}
     local index
-    local wanted = requestedID or (#searchWords > 0 and selected and selected.target.itemID) or db.lastItem[key]
+    location = currentLocation or ns.ReadFarmLocation(locationOverride)
+    window.locationFilter:ShowLocation(location, locationOverride ~= nil)
+    local narrowed = #searchWords > 0 or location.mode ~= "all"
+    local wanted = requestedID or (narrowed and selected and selected.target.itemID) or db.lastItem[key]
     local mode, level = activeLevelMode(), playerLevel()
     local caption = mode == "gathering" and "Gathering" or "All levels"
     if mode == "mine" then caption = level and ("My level (%d)"):format(level) or "My level" end
@@ -299,7 +305,8 @@ local function applyFilter(key, requestedID)
     window.levelFilter:SetText(caption)
     local counts = { all = 0, events = 0, anytime = 0, gray = 0, yield = 0 }
     for _, entry in ipairs(entries) do
-        if ns.MatchesFarmLevel(entry.target, mode, level) and ns.MatchesFarmSearch(entry.searchText, searchWords) then
+        if ns.MatchesFarmLevel(entry.target, mode, level) and ns.MatchesFarmLocation(entry.target, location)
+                and ns.MatchesFarmSearch(entry.searchText, searchWords) then
             local group = targetGroup(entry.target)
             counts.all = counts.all + 1
             counts[group] = counts[group] + 1
@@ -568,7 +575,7 @@ local function createWindow()
     end)
     frame.levelFilter:SetScript("OnLeave", function() GameTooltip:Hide() end)
     frame.myRuns = action(frame, "My runs", 83, ns.OpenRunJournal)
-    frame.myRuns:SetPoint("LEFT", frame.levelFilter, "RIGHT", 6, 0)
+    frame.myRuns:SetPoint("TOPLEFT", 16, -423)
     help(frame.myRuns, "My runs", "Compare the gold per hour you recorded on routes for your level, or review a past run.")
     frame.farmNext = action(frame, "Farm next", 109, ns.OpenNextFarm)
     frame.farmNext:SetPoint("LEFT", frame.myRuns, "RIGHT", 6, 0)
@@ -576,6 +583,11 @@ local function createWindow()
     local refreshButton = action(frame, "Refresh prices", 106, refresh)
     refreshButton:SetPoint("TOPRIGHT", -38, -10)
     help(refreshButton, "Refresh prices", "Update vendor values and the latest auction prices saved by TSM or Auctionator.")
+    frame.locationFilter = ns.CreateFarmLocationButton(frame, 137, function()
+        locationOverride = nil
+        applyFilter(db.filter)
+    end)
+    frame.locationFilter:SetPoint("TOPLEFT", 490, -43)
     for i, filter in ipairs(filters) do
         local key = filter.key
         local tab = CreateFrame("Button", nil, frame)
@@ -597,6 +609,7 @@ local function createWindow()
         tab:SetScript("OnClick", function()
             if key ~= db.filter then
                 levelOverride = nil
+                locationOverride = nil
                 applyFilter(key)
                 if PlaySound and SOUNDKIT and SOUNDKIT.IG_CHARACTER_INFO_TAB then
                     PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB)
@@ -631,6 +644,12 @@ local function createWindow()
         if event == "PLAYER_LEVEL_UP" then
             levelUp = tonumber(nextLevel)
             applyFilter(db.filter)
+        elseif ns.IsFarmLocationEvent(event) then
+            local current = ns.ReadFarmLocation()
+            if ns.FarmLocationChanged(location, current) then
+                locationOverride = nil
+                applyFilter(db.filter, nil, current)
+            end
         elseif event == "BAG_UPDATE_DELAYED" then updateBags() else updateActions() end
     end)
     frame:SetScript("OnShow", function()
@@ -639,11 +658,13 @@ local function createWindow()
         frame:RegisterEvent("BAG_UPDATE_DELAYED")
         frame:RegisterEvent("PLAYER_REGEN_DISABLED")
         frame:RegisterEvent("PLAYER_REGEN_ENABLED")
+        ns.RegisterFarmLocationEvents(frame)
         ticker = C_Timer.NewTicker(60, refresh)
     end)
     frame:SetScript("OnHide", function()
         frame:UnregisterAllEvents()
         if not ns.DockFarmPanel then levelOverride = nil end
+        locationOverride = nil
         levelUp = nil
         if ticker then
             ticker:Cancel()
@@ -655,11 +676,12 @@ local function createWindow()
         frame.farmNext:Hide()
         ns.DockFarmPanel("farms", frame, close)
     else table.insert(UISpecialFrames, frame:GetName()) end
-    frame.search = ns.CreateFarmSearch(frame, ns.DockFarmPanel and 206 or 133, "Find farm, drop or zone", function(words)
+    frame.search = ns.CreateFarmSearch(frame, 206, "Find farm, drop or zone", function(words)
         searchWords = words
+        locationOverride = nil
         applyFilter(db.filter)
     end)
-    frame.search:SetPoint("TOPLEFT", ns.DockFarmPanel and 281 or 493, ns.DockFarmPanel and -10 or -43)
+    frame.search:SetPoint("TOPLEFT", 281, -10)
 end
 
 local function ensureWindow()
@@ -692,6 +714,7 @@ function ns.OpenFarmWatchItem(itemID, preferYield)
     for _, entry in ipairs(entries) do
         if entry.target.itemID == itemID then
             if not ns.MatchesFarmSearch(entry.searchText, searchWords) then window.search:SetText("") end
+            locationOverride = not ns.MatchesFarmLocation(entry.target, ns.ReadFarmLocation()) and "all" or nil
             -- Opening a tracker/map target must still work with a narrower saved level filter.
             if not ns.MatchesFarmLevel(entry.target, ns.GetFarmLevelMode(), playerLevel()) then
                 levelOverride = "all"

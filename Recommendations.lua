@@ -172,7 +172,7 @@ local function applySaleEstimate(row, group, basis, context)
     end
 end
 
-function ns.GetFarmRecommendations(mode, level, basis)
+function ns.GetFarmRecommendations(mode, level, basis, location)
     mode = mode or "mine"
     level = level or (UnitLevel and UnitLevel("player"))
     if basis ~= "gross" and basis ~= "sales" then basis = "earnings" end
@@ -182,8 +182,16 @@ function ns.GetFarmRecommendations(mode, level, basis)
         reports = ns.GetRouteRunHistory(), prices = {} }
     local catalog = ns.IndexFarmSites(context.catalog, mode, level)
     context.sites = catalog
+    -- Other zones still contribute comparable kill rates and historical sales.
+    local candidates = catalog
+    if location and location.mode ~= "all" then
+        candidates = {}
+        for site, target in pairs(catalog) do
+            if ns.MatchesFarmLocation(target, location) then candidates[site] = target end
+        end
+    end
     local skinning = ns.GetCharacterSettings().yieldSkinning
-    for site, target in pairs(catalog) do
+    for site, target in pairs(candidates) do
         local id = target.itemID
         local row = { target = target, itemID = id, routeID = site, name = (target.yieldModel or target).name,
             kind = "watch", partial = false, unknownItems = 0 }

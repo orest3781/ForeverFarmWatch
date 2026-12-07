@@ -22,6 +22,8 @@ TradeSkillMaster supplies market prices and sales history. Auctionator can suppl
 
 In **Farm catalog**, try typing `Stonetalon spider` to find a drop by name and zone. Track the drop and click **Start on first kill**. Your first route kill starts the timer and counts toward the run. The minus button on the tracker collapses it and keeps recording. Switching between drops at the same camp also keeps the run going.
 
+Click **All zones** in **Farm catalog** or **Farm next** to cycle through **Current zone**, **Current area**, and **All zones**. This choice follows your character as you travel and also applies to the Overview recommendation. In Stonetalon Mountains, the zone includes Spider’s Silk and Raw Sagefish. The area filter shows the spider route in Sishir Canyon and the fishing route at Mirkfallon Lake. Use Current zone for routes without a named area.
+
 Open **My runs** to compare your estimate with recorded loot and payouts. **Awaiting sales** means no proceeds have been matched yet. **Cash so far** shows how much you have earned per hour of farming while the remaining loot sells.
 
 In **Next craft**, search for a learned recipe or one of its reagents. Pin the recipe to carry its shopping list. Hover a reagent in your bags to see how many to keep for the craft and how many you can sell. **View pin** brings you back to that recipe.

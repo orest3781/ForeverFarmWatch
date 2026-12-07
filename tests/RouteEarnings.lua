@@ -1,7 +1,7 @@
 -- From the addon directory: lua tests/RouteEarnings.lua
 local ns = {}
 for _, file in ipairs({"VendorFarms", "Opportunities", "Prices", "Routes", "EventRoutes", "FarmRoutes",
-        "Yield", "YieldLeveling", "YieldHighLevel", "Levels", "RunRankings", "RecommendationSignals",
+        "Yield", "YieldLeveling", "YieldHighLevel", "Levels", "FarmLocation", "RunRankings", "RecommendationSignals",
         "SalesSources", "SaleEstimates", "Recommendations"}) do
     assert(loadfile(file .. ".lua"))("ForeverFarmWatch", ns)
 end
@@ -55,6 +55,12 @@ local seasonal = ns.GetFarmRecommendations("mine",43,"earnings")
 local circle = findSite(seasonal,4479)
 assert(circle.estimate and circle.eventSignal and circle.eventSignal.itemID == 7068)
 assert(circle.eventSignal.marketSupport and seasonal.eventPick == circle)
+local canyon = {mode="area",mapID=1442,area="Sishir Canyon"}
+local localPick = ns.GetFarmRecommendations("mine",43,"earnings",canyon)
+assert(#localPick.rows==1 and localPick.best.itemID==3182 and localPick.untriedPick==localPick.best)
+assert(not localPick.eventPick and not ns.GetFarmRecommendations("gathering",43,"sales",canyon).best)
+local lake = {mode="area",mapID=1442,area="Mirkfallon Lake"}
+assert(ns.GetFarmRecommendations("gathering",43,"gross",lake).best.itemID==21071)
 -- Outstanding stock and ambiguous fees must retain the forecast and display actual cash separately.
 payouts[2].remainingUnits = 2
 local pending = findSite(ns.GetFarmRecommendations("mine",43,"earnings"),4092)

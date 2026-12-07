@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Forever Farm Watch
 ## Notes: Open Farm Watch from the minimap or /farmwatch to plan a route, track runs, and review payouts.
-## Version: 1.20.0
+## Version: 1.21.0
 ## IconTexture: Interface\Icons\INV_Misc_Herb_07
 ## Category: Auctions
 ## SavedVariables: ForeverFarmWatchDB
@@ -19,6 +19,7 @@ Yield.lua
 YieldLeveling.lua
 YieldHighLevel.lua
 Levels.lua
+FarmLocation.lua
 Runs.lua
 RunRankings.lua
 RecommendationSignals.lua
