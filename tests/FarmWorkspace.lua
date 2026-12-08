@@ -377,6 +377,25 @@ do
     ns.GetFarmRecommendations, ns.GetTrackedFarmTarget, ns.ShowFarmMap, ns.OpenRouteRun = oldRecs, oldTracked, oldMap, oldRun
     ns.CanShowFarmMap = function() return false end
 end
+-- A discovered camp has no catalog item. The home actions still open the right loot or finish the run.
+do
+    local oldOpen, oldStop = ns.OpenRouteRun, ns.StopRouteRun
+    recorded = {runID=20,routeID="camp:20",startMode="camp",name="Snapjaw · Old Dalaran Ruins",zone="Alterac Mountains",
+        mapID=1416,x=19,y=52,allKills=3,totalUnits=2,elapsed=60,unknownItems=0,grossKnownPerHour=57000,
+        lastLoot={name="Turtle Meat",count=2}}
+    local opened
+    ns.OpenRouteRun = function(t) opened = t end
+    ns.StopRouteRun = function() recorded = nil end
+    overview:Refresh()
+    assert(overview.hero.title.text == recorded.name and overview.hero.value.text:find("5g 70s",1,true))
+    assert(overview.hero.caption.text:find("19.0, 52.0",1,true) and overview.hero.basis.text:find("3 kills",1,true))
+    assert(overview.hero.evidence.text == "Last loot: Turtle Meat ×2")
+    overview.hero.open.scripts.OnClick()
+    assert(opened == recorded and overview.hero.run.text == "Finish run")
+    overview.hero.run.scripts.OnClick()
+    assert(not recorded)
+    ns.OpenRouteRun, ns.StopRouteRun = oldOpen, oldStop
+end
 -- The same saved run goes from unsold to a partial payment to a genuine zero after fees.
 date = os.date
 local saved = {runID=1, itemID=3182, name="Spider's Silk", elapsed=1200, finishedAt=1700000030,

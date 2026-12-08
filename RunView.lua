@@ -53,7 +53,7 @@ local function comparison(report)
 end
 
 local function reprice()
-    local e = ns.GetRouteHistoryForecast(viewed.itemID)
+    local e = ns.GetRouteHistoryForecast(viewed.itemID or viewed.routeID)
     local sale = e and e.sale
     if not e and currentFarm then
         e = ns.EstimateFarmYield(currentFarm, suggestedPace)
@@ -78,7 +78,7 @@ local function availableFarm(itemID)
 end
 
 local function loadHistory(runID)
-    history = ns.GetRouteRunHistory(viewed.itemID)
+    history = ns.GetRouteRunHistory(viewed.itemID or viewed.routeID)
     settledRuns = nil
     historyRevision = ns.GetRouteHistoryRevision()
     historyIndex = nil
@@ -100,7 +100,7 @@ local function drawReport(active)
         loadHistory(historyIndex and history[historyIndex].runID)
         reprice()
     end
-    local live = active and ns.IsSameFarmRoute(active, viewed.itemID) and active or nil
+    local live = active and ns.IsSameFarmRoute(active, viewed.itemID or viewed.routeID) and active or nil
     local waiting = waitingForKill()
     local current = live ~= nil or waiting
     local index = historyIndex or (not current and #history > 0 and 1)
@@ -130,7 +130,8 @@ local function drawReport(active)
     local units = report and report.totalUnits or 0
     local killsText = report and report.killFilter and ("%d kills (%d target)"):format(kills, report.kills)
         or ("%d kills"):format(kills)
-    local timing = report and (report.startMode == "firstKill" and "from first kill" or "from manual start") or "elapsed"
+    local timing = report and (report.startMode == "camp" and "from first camp kill"
+        or report.startMode == "firstKill" and "from first kill" or "from manual start") or "elapsed"
     panel.stats:SetText(("%s %s    ·    %s    ·    %d items"):format(ns.FormatRunTime(report and report.elapsed), timing, killsText, units))
     panel.drops:SetText(report and ns.FormatRunDrops(report) or "")
     local partial = report and report.unknownItems > 0
@@ -192,6 +193,7 @@ local function drawReport(active)
     panel.next:SetEnabled(page < pages)
     panel.action:SetText(isActive and "Finish run" or active and "View active run"
         or waiting and (index and "Back to waiting" or "Keep waiting")
+        or viewed.startMode == "camp" and "Auto-detected camp"
         or not currentFarm and "Route unavailable" or historyIndex and "Start new run" or "Start run")
     panel.action:SetEnabled(active ~= nil or currentFarm ~= nil)
     panel.startNow:SetShown(waiting and currentFarm ~= nil)
@@ -230,7 +232,7 @@ end
 local function toggleRun(overrideWait)
     local active = ns.GetActiveRouteRun()
     if active then
-        if ns.IsSameFarmRoute(active, viewed.itemID) and not historyIndex then
+        if ns.IsSameFarmRoute(active, viewed.itemID or viewed.routeID) and not historyIndex then
             ns.StopRouteRun()
         else
             local tracked = ns.GetTrackedFarmTarget()
@@ -261,7 +263,7 @@ end
 
 local function moveHistory(offset)
     local active = ns.GetActiveRouteRun()
-    local live = active and ns.IsSameFarmRoute(active, viewed.itemID)
+    local live = active and ns.IsSameFarmRoute(active, viewed.itemID or viewed.routeID)
     local index = (historyIndex or ((live or waitingForKill()) and 0 or 1)) + offset
     if index < 0 or index > #history then return end
     page, historyIndex = 1, index > 0 and index or nil

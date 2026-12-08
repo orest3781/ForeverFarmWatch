@@ -73,7 +73,7 @@ UIParent.width = 1000
 local ns = {}
 for _, f in ipairs({ "VendorFarms", "Opportunities", "Prices", "Routes", "EventRoutes", "FarmRoutes",
     "Yield", "YieldLeveling", "YieldHighLevel", "Runs", "SalesSources", "SaleEstimates",
-    "RunEvents", "MapLocations", "FarmTargets", "Darkmoon", "Tracker", "RunView" }) do
+    "FarmLocation", "CampDiscovery", "RunEvents", "MapLocations", "FarmTargets", "Darkmoon", "Tracker", "RunView" }) do
     assert(loadfile(f .. ".lua"))("ForeverFarmWatch", ns)
 end
 ns.CanShowFarmMap = function() return true end

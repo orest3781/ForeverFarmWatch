@@ -14,6 +14,7 @@ end
 
 function ns.FarmRunMapLocation(run, farm)
     if not run then return farm end
+    if run.startMode == "camp" then return ns.FarmMapLocation(run.name, run.mapID, run.x, run.y, run.zone) end
     local route = ns.routes[run.itemID]
     local savedMap = run.mapID or (farm and farm.zone == run.zone and farm.mapID)
     local zone = ns.FarmMapLocation(run.zone, savedMap, nil, nil, run.zone)

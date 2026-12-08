@@ -210,9 +210,9 @@ end
 
 -- The same timed sample drives gross loot value and expected sale proceeds.
 -- Gross uses current asks, before any commission or probability of selling.
-function ns.GetRouteHistoryForecast(itemID, level)
-    if type(itemID) ~= "number" then return end
-    local history = ns.GetRouteRunHistory(itemID)
+function ns.GetRouteHistoryForecast(routeKey, level)
+    if type(routeKey) ~= "number" and not (type(routeKey) == "string" and routeKey:match("^camp:")) then return end
+    local history = ns.GetRouteRunHistory(routeKey)
     if #history == 0 then return end
     level = level or (UnitLevel and UnitLevel("player"))
     local atLevel = {}

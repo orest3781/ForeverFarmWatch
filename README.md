@@ -10,6 +10,10 @@ Enable **Forever Farm Watch** in the character-select addon list. In game, open 
 
 ## In game
 
+**Automatic camps** are on by default per character. Kill three of the same creature in a row near one spot within two minutes and Farm Watch opens a run dated to the first kill. It keeps the opening kills, personal loot and coin, and marks the spot on the zone map when coordinates are available. An armed or manually started route takes priority. Repeated visits to the same camp get separate run receipts.
+
+Open **Home → View loot** while farming to see the item names, quantities and gross loot value per hour. **Finish run**, leaving the camp, logging out, reloading, or three minutes of inactivity saves the run. An idle timeout ends the clock at the last kill or loot. Under **My runs → Run history**, use **Show loot value** for the recorded prices and **Show payouts** for confirmed proceeds. Toggle **Auto camps** in My runs or type `/farmwatch camps off`.
+
 **AH watchlist** starts when you open an auction house with DaylightUI Auction House enabled. Farm Watch looks up recorded loot, farm catalog drops and the item outputs of learned recipes shared by your characters in this market. Log in to each crafter once and open their profession window if the learned book is missing. Short visits keep completed searches. The next visit gives unsearched items first turn.
 
 Each item shows up to three observed unit buyouts with quantities and the total buyout units seen. A plus marks a partial sample. Gear variants share a base item. Hover to see the sale-rate source and whether it qualified at 75% when observed. Choose **Check sales** after collecting auction mail on the bank alt. Farm Watch pairs each resolved auction with one earlier observation of that item for the selected seller, within 24 hours of its known posting time or, when unavailable, its receipt time. Receipt-time matches are approximate. The journal keeps the latest 60 visits within 30 days.

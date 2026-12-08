@@ -751,7 +751,12 @@ end
 SLASH_FOREVERFARMWATCH1 = "/farmwatch"
 SlashCmdList.FOREVERFARMWATCH = function(message)
     local verb, argument = (message or ""):lower():match("^%s*(%a+)%s*(.-)%s*$")
-    if verb == "route" then
+    if verb == "camps" then
+        if argument == "on" or argument == "off" then ns.SetCampDetectionEnabled(argument == "on") end
+        print("Farm Watch: Automatic camps " .. (ns.GetCharacterSettings().discoverCamps ~= false and "on." or "off.")
+            .. " Use /farmwatch camps on or /farmwatch camps off.")
+        return
+    elseif verb == "route" then
         local best
         local tracked = ns.GetTrackedItemID()
         for _, farm in ipairs(ns.GetFarmCatalog()) do

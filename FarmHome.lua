@@ -84,7 +84,7 @@ local function drawMap(m, target, route, step)
     end
     local layer, files = readMap(route and route.mapID or target and target.mapID)
     local w, h = layer and layer.layerWidth or 1002, layer and layer.layerHeight or 668
-    local stops = route and route.stops or {}
+    local stops = route and route.stops or target and target.startMode == "camp" and target.x and {target} or {}
     local xMin, xMax, yMin, yMax = 1, 0, 1, 0
     for _, stop in ipairs(stops) do
         local x, y = stop.x/100, stop.y/100
@@ -173,11 +173,14 @@ end
 local function showMap(home, target, route, step)
     local hero = home.hero
     local mapID = route and route.mapID or target and target.mapID
-    if not home.mapDrawn or home.mapID ~= mapID or home.mapRoute ~= route or home.mapStep ~= step then
+    local camp = target and target.startMode == "camp" and target.runID
+    if not home.mapDrawn or home.mapID ~= mapID or home.mapRoute ~= route or home.mapStep ~= step or home.mapCamp ~= camp then
+        home.mapCamp = camp
         home.mapDrawn, home.mapID, home.mapRoute, home.mapStep = true, mapID, route, step
         local painted = drawMap(hero.map, target, route, step)
         local n = route and #route.stops or 0
-        hero.caption:SetText(step and ("Stop %d of %d"):format(step, n) or n > 0 and ("%d %s  ·  %s"):format(n,
+        hero.caption:SetText(camp and target.x and ("Camp · %.1f, %.1f"):format(target.x, target.y)
+            or step and ("Stop %d of %d"):format(step, n) or n > 0 and ("%d %s  ·  %s"):format(n,
             n == 1 and "stop" or "stops", route.loop and "Loop" or (painted and "Zone map" or "Route sketch")) or (painted and "Zone map" or ""))
     end
     hero.mapButton:SetShown(target ~= nil)
@@ -236,7 +239,9 @@ end
 
 local function drawLead(home, tick)
     local run, target = ns.GetActiveRouteRun(), ns.GetTrackedFarmTarget()
-    if run and not (target and ns.IsSameFarmRoute(run, target.itemID)) then
+    if run and run.startMode == "camp" then
+        target = run
+    elseif run and not (target and ns.IsSameFarmRoute(run, target.itemID)) then
         if home.activeID ~= run.runID then
             home.activeID, home.activeFarm = run.runID, nil
             for _, farm in ipairs(ns.GetFarmCatalog()) do
@@ -259,6 +264,18 @@ local function drawLead(home, tick)
     hero.heading:SetText(run and "Recording now" or armed and "Waiting for first route kill" or "Tracked farm")
     setTitle(hero.title, target.name, "GameFontNormalHuge", "GameFontNormalLarge")
     hero.place:SetText(target.zone or target.where or "")
+    if run and run.startMode == "camp" then
+        local partial = run.unknownItems > 0
+        hero.value:SetText((partial and "≥ " or "") .. rate(run.grossKnownPerHour) .. " loot value")
+        hero.basis:SetText(("%s elapsed  ·  %d kills  ·  %d looted"):format(ns.FormatRunTime(run.elapsed), run.allKills, run.totalUnits))
+        hero.evidence:SetText(run.lastLoot and ("Last loot: %s ×%d"):format(run.lastLoot.name, run.lastLoot.count) or "Waiting for loot")
+        hero.open:SetText("View loot")
+        hero.run:SetText("Finish run")
+        hero.run:Show()
+        hero.arm:Hide()
+        showMap(home, target)
+        return
+    end
     hero.value:SetText(run and (run.focusName == target.name and ("%d looted"):format(run.focusCount)
         or ("%s ×%d"):format(run.focusName, run.focusCount)) or stop and stop.label or "Following this farm")
     hero.basis:SetText(run and ("%s elapsed  ·  %d kills  ·  %d other items"):format(ns.FormatRunTime(run.elapsed), run.allKills, run.totalUnits - run.focusCount)
@@ -346,7 +363,8 @@ function ns.CreateFarmHome(parent)
     hero.evidence = label(hero, "GameFontHighlightSmall", 18, 161, 377, 20, sage)
     hero.open = button(hero, 15, 184, 111, "View farm", function()
         local target = home.tracked or (home.pick and home.pick.target)
-        if target then ns.OpenFarmWatchItem(target.itemID, target.yieldModel or target.yieldFarm)
+        if target and target.startMode == "camp" then ns.OpenRouteRun(target)
+        elseif target then ns.OpenFarmWatchItem(target.itemID, target.yieldModel or target.yieldFarm)
         elseif home.location.mode ~= "all" then
             ns.GetCharacterSettings().farmLocationMode = "all"
             home:Refresh()
@@ -354,7 +372,11 @@ function ns.CreateFarmHome(parent)
     end)
     hero.run = button(hero, 132, 184, 124, "Route run", function()
         local r = home.pick
-        if home.tracked then ns.OpenRouteRun(home.tracked)
+        if home.tracked and home.tracked.startMode == "camp" then
+            local live = ns.GetActiveRouteRun()
+            if live and live.runID == home.tracked.runID then ns.StopRouteRun() end
+            home:Refresh()
+        elseif home.tracked then ns.OpenRouteRun(home.tracked)
         elseif r and ns.GetFarmRoute(r.target) then ns.OpenRouteRun(r.target, r.paceSample and r.pace or nil)
         else ns.OpenFarmWorkspace("next") end
     end)

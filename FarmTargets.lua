@@ -26,6 +26,8 @@ local names = {
     [255901] = "Sand Crawler", [280422] = "Blackmaw Champion",
 }
 
+function ns.GetFarmCreatureName(id) return names[id] end
+
 local events = CreateFrame("Frame")
 local panel, tracker, shownIDs
 local rows, rowsByID, units = {}, {}, {}

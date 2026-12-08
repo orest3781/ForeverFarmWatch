@@ -1,6 +1,6 @@
 local _, ns = ...
 
-local events, enabled
+local events, enabled, loggedIn
 local itemFormats, moneyFormats, coinFormats
 local recent, nextSweep = {}, 0
 
@@ -109,7 +109,9 @@ local function recordKill(attacker, victim)
     if attacker ~= plain(UnitGUID("player")) and attacker ~= plain(UnitGUID("pet")) then return end
     local kind, npc = victim:match("^([A-Za-z]+)%-[^%-]+%-[^%-]+%-[^%-]+%-[^%-]+%-(%d+)%-")
     if (kind == "Creature" or kind == "Vehicle") and not duplicate(victim) then
-        ns.RecordRouteKill(tonumber(npc))
+        if enabled == "discover" or enabled == "camp" then
+            ns.ObserveCampEvent("kill", tonumber(npc), victim)
+        else ns.RecordRouteKill(tonumber(npc)) end
     end
 end
 
@@ -126,16 +128,24 @@ local function onEvent(_, event, first, second, ...)
         local link, count = matchFormats(message, itemFormats)
         local id = link and tonumber(link:match("|Hitem:(%d+)[^|]*|h"))
         local units = count and tonumber(count) or 1
-        if id and id > 0 and units > 0 then ns.RecordRouteLoot(id, units, link) end
+        if id and id > 0 and units > 0 then
+            if enabled == "discover" or enabled == "camp" then ns.ObserveCampEvent("loot", id, units, link)
+            else ns.RecordRouteLoot(id, units, link) end
+        end
     elseif event == "CHAT_MSG_MONEY" then
         local amount = matchFormats(message, moneyFormats)
         local copper = amount and copperAmount(amount)
-        if copper and copper > 0 then ns.RecordRouteCoin(copper) end
+        if copper and copper > 0 then
+            if enabled == "discover" or enabled == "camp" then ns.ObserveCampEvent("coin", copper)
+            else ns.RecordRouteCoin(copper) end
+        end
     end
 end
 
 function ns.SetRunEventCapture(mode)
+    if not mode and loggedIn and ns.GetCharacterSettings().discoverCamps ~= false then mode = "discover" end
     if mode == enabled then return end
+    if mode ~= "camp" then ns.ResetCampDetection() end
     enabled = mode
     if not mode then
         if events then events:UnregisterAllEvents() end
@@ -156,3 +166,17 @@ function ns.SetRunEventCapture(mode)
         events:RegisterEvent("CHAT_MSG_MONEY")
     end
 end
+
+function ns.SetCampDetectionEnabled(value)
+    ns.GetCharacterSettings().discoverCamps = value
+    if enabled == "camp" and not value then ns.StopRouteRun()
+    elseif enabled == "discover" or not enabled then ns.SetRunEventCapture(false) end
+end
+
+local lifecycle = CreateFrame("Frame")
+lifecycle:RegisterEvent("PLAYER_LOGIN")
+lifecycle:RegisterEvent("PLAYER_LOGOUT")
+lifecycle:SetScript("OnEvent", function(_, event)
+    loggedIn = event == "PLAYER_LOGIN"
+    if not loggedIn or not enabled then ns.SetRunEventCapture(false) end
+end)

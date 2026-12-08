@@ -8,7 +8,8 @@ local function positiveInteger(value)
 end
 
 local function validRun(run)
-    return type(run) == "table" and run.version == 1 and positiveInteger(run.itemID)
+    return type(run) == "table" and run.version == 1 and (positiveInteger(run.itemID)
+        or (run.startMode == "camp" and type(run.routeID) == "string" and positiveInteger(run.npcID)))
         and type(run.loot) == "table" and type(run.model) == "table" and type(run.npcs) == "table"
         and type(run.elapsed) == "number" and run.elapsed >= 0 and run.elapsed < math.huge
         and positiveInteger(run.startedAt) and type(run.kills) == "number"
@@ -37,8 +38,9 @@ local function archive(db, run)
     run.finishedAt = run.finishedAt or (run.startedAt + math.floor(run.elapsed))
     db.history[run.runID] = run
     db.historyRevision = db.historyRevision + 1
-    local previous = db.history[db.last[run.itemID]]
-    if not previous or newer(run, previous) then db.last[run.itemID] = run.runID end
+    local key = run.itemID or run.routeID
+    local previous = db.history[db.last[key]]
+    if not previous or newer(run, previous) then db.last[key] = run.runID end
     return true
 end
 
@@ -165,7 +167,7 @@ local function report(run)
     local result = {
         itemID = run.itemID, name = run.name, zone = run.zone, runID = run.runID, level = run.level, active = run == active, elapsed = seconds,
         routeID = run.routeID or (ns.GetFarmRouteID and ns.GetFarmRouteID(run)), mapID = run.mapID, startingStock = run.startingStock,
-        startMode = run.startMode or "manual",
+        startMode = run.startMode or "manual", npcID = run.npcID, area = run.area, x = run.x, y = run.y,
         startedAt = run.startedAt, finishedAt = run.finishedAt, estimatedPace = run.pace, openingSales = run.openingSales,
         estimatedPerHour = run.estimatedPerHour, expectedValue = run.estimatedPerHour and run.estimatedPerHour * seconds / 3600,
         estimatedKnownPerHour = run.estimatedKnownPerHour, estimatedPriced = run.estimatedPriced, estimatedEligible = run.estimatedEligible,
@@ -201,7 +203,8 @@ function ns.GetActiveRouteRun()
 end
 
 function ns.IsSameFarmRoute(run, itemID)
-    if not run then return false end
+    if not run or itemID == nil then return false end
+    if run.startMode == "camp" then return run.routeID == itemID end
     if run.itemID == itemID then return true end
     if not ns.GetFarmRouteID then return false end
     local requested = ns.GetFarmRouteID(itemID)
@@ -226,6 +229,9 @@ function ns.FocusTrackedRun(farm)
 end
 
 function ns.FormatRunDrops(report)
+    if report.startMode == "camp" then
+        return ("%d looted · %d item types"):format(report.totalUnits, #report.items)
+    end
     local other = report.totalUnits - report.focusCount
     return ("%s ×%d  ·  %d other %s"):format(report.focusName, report.focusCount, other, other == 1 and "item" or "items")
 end
@@ -248,7 +254,7 @@ end
 
 function ns.GetRouteRunHistory(itemID)
     local reports = {}
-    if itemID ~= nil and not positiveInteger(itemID) then return reports end
+    if itemID ~= nil and not positiveInteger(itemID) and type(itemID) ~= "string" then return reports end
     for _, run in pairs(storage().history) do
         if itemID == nil or ns.IsSameFarmRoute(run, itemID) then reports[#reports + 1] = report(run) end
     end
@@ -256,14 +262,16 @@ function ns.GetRouteRunHistory(itemID)
     return reports
 end
 
-local function finish()
+local function finish(endTick)
     if not active then return end
     local run, db = active, storage()
+    endTick = endTick or (run.startMode == "camp" and ns.CampIdleEndTick())
     for _, row in pairs(run.loot) do
         if row.source == "Item info pending" then classify(run, row) end
     end
     cached[run] = nil
-    run.elapsed, run.finishedAt = elapsed(run), now()
+    run.elapsed = endTick and math.max(0, endTick - startTick) or elapsed(run)
+    run.finishedAt = endTick and run.startedAt + math.floor(run.elapsed) or now()
     active, startTick, db.active = nil, nil, nil
     local archived = archive(db, run)
     events:UnregisterEvent("GET_ITEM_INFO_RECEIVED")
@@ -272,8 +280,8 @@ local function finish()
     return run
 end
 
-function ns.StopRouteRun()
-    local run = finish()
+function ns.StopRouteRun(endTick)
+    local run = finish(endTick)
     if run then changed() return report(run) end
     ns.DisarmRouteRun()
 end
@@ -297,6 +305,69 @@ function ns.DisarmRouteRun()
     armedFarm, armedPace = nil, nil
     ns.SetRunEventCapture(false)
     changed()
+end
+
+local function activate(run, tick, capture)
+    local db = storage()
+    run.runID = nextID(db)
+    armedFarm, armedPace = nil, nil
+    active, startTick = run, tick
+    db.active = run
+    events:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+    if ns.SetRunEventCapture then ns.SetRunEventCapture(capture) end
+end
+
+local function saveOpeningEstimate(run, estimate)
+    local forecast = ns.GetRouteHistoryForecast(run.itemID or run.routeID, run.level)
+    if forecast then
+        run.estimateBasis, run.estimateRuns, run.estimateElapsed = forecast.basis, forecast.runs, forecast.elapsed
+        run.estimatedPerHour, run.estimatedKnownPerHour = forecast.perHour, forecast.knownPerHour
+        run.estimatedPriced, run.estimatedEligible = forecast.priced, forecast.eligible
+    end
+    local sales = forecast and forecast.sale or ns.GetProjectedSaleEstimate(estimate)
+    if sales then
+        run.openingSales = { basis = run.estimateBasis or "Route model", perHour = sales.perHour,
+            knownPerHour = sales.knownPerHour, partial = sales.partial }
+    end
+end
+
+function ns.StartDiscoveredCamp(camp, sameSpot)
+    if active or armedFarm then return end
+    local db, loc = storage(), camp.location
+    local site, nearest, anchor
+    for key, id in pairs(db.last) do
+        -- The first visit anchors the site even if subsequent starts move along a shore.
+        local saved = type(key) == "string" and db.history[id]
+        if saved and saved.npcID == camp.npcID then
+            local origin = saved.campAnchor or saved
+            local distance = sameSpot(origin, loc)
+            if distance and (not nearest or distance < nearest or (distance == nearest and key < site)) then
+                site, nearest, anchor = key, distance, origin
+            end
+        end
+    end
+    local place = loc.area or loc.zone
+    if not site then
+        local pin = loc.x and ("%.2f,%.2f"):format(loc.x, loc.y) or place
+        site = ("camp:%s:%d:%s"):format(tostring(loc.mapID or loc.zone), camp.npcID, pin)
+    end
+    local origin = anchor or loc
+    local run = {
+        version = 1, startMode = "camp", routeID = site, npcID = camp.npcID,
+        campAnchor = {zone=origin.zone, mapID=origin.mapID, area=origin.area, x=origin.x, y=origin.y},
+        name = (camp.name or "Creature camp") .. " · " .. place, zone = loc.zone, area = loc.area,
+        mapID = loc.mapID, x = loc.x, y = loc.y, level = camp.level,
+        startedAt = camp.startedAt, startingStock = camp.stock, elapsed = GetTime() - camp.firstTick,
+        npcs = { [camp.npcID] = true }, kills = camp.kills, allKills = camp.kills,
+        loot = {}, model = {}, coin = camp.coin, hasModel = false,
+    }
+    if anchor then saveOpeningEstimate(run) end
+    activate(run, camp.firstTick, "camp")
+    for _, drop in ipairs(camp.loot) do
+        ns.RecordRouteLoot(drop.id, drop.count, drop.link, drop.at, true)
+    end
+    changed()
+    return true
 end
 
 local function startRun(farm, samplePace, firstKill)
@@ -332,26 +403,10 @@ local function startRun(farm, samplePace, firstKill)
     finish()
     run.routeID, run.mapID = routeID, farm.mapID
     run.startingStock = ns.GetFarmCarriedStock and ns.GetFarmCarriedStock()
-    local db = storage()
     local level = UnitLevel and UnitLevel("player")
     if not (issecretvalue and issecretvalue(level)) and positiveInteger(level) then run.level = level end
-    local forecast = ns.GetRouteHistoryForecast(run.itemID, run.level)
-    if forecast then
-        run.estimateBasis, run.estimateRuns, run.estimateElapsed = forecast.basis, forecast.runs, forecast.elapsed
-        run.estimatedPerHour, run.estimatedKnownPerHour = forecast.perHour, forecast.knownPerHour
-        run.estimatedPriced, run.estimatedEligible = forecast.priced, forecast.eligible
-    end
-    local sales = forecast and forecast.sale or ns.GetProjectedSaleEstimate(estimate)
-    if sales then
-        run.openingSales = { basis = run.estimateBasis or "Route model", perHour = sales.perHour,
-            knownPerHour = sales.knownPerHour, partial = sales.partial }
-    end
-    run.runID = nextID(db)
-    armedFarm, armedPace = nil, nil
-    active, startTick = run, GetTime()
-    db.active = run
-    events:RegisterEvent("GET_ITEM_INFO_RECEIVED")
-    if ns.SetRunEventCapture then ns.SetRunEventCapture(true) end
+    saveOpeningEstimate(run, estimate)
+    activate(run, GetTime(), true)
     changed()
     return report(run)
 end
@@ -381,7 +436,7 @@ function ns.RecordRouteKill(npcID)
     changed()
 end
 
-function ns.RecordRouteLoot(itemID, count, link)
+function ns.RecordRouteLoot(itemID, count, link, acquiredAt, deferRefresh)
     if not active or not positiveInteger(itemID) or itemID > 4294967295 or not positiveInteger(count) then return end
     local linkName = type(link) == "string" and link:match("|h%[(.-)%]|h") or nil
     local row = active.loot[itemID]
@@ -399,7 +454,7 @@ function ns.RecordRouteLoot(itemID, count, link)
         local ok, key = pcall(TSM_API.ToItemString, link)
         if ok and type(key) == "string" and tonumber(key:match("^i:(%d+)")) == itemID then variant = key end
     end
-    local at = now()
+    local at = acquiredAt or now()
     row.acquisitions = row.acquisitions or {}
     local last = row.acquisitions[#row.acquisitions]
     if last and last.at == at and last.itemString == variant then
@@ -411,7 +466,7 @@ function ns.RecordRouteLoot(itemID, count, link)
     active.lastLoot = { itemID = itemID, name = linkName, count = count, link = link }
     active.elapsed = elapsed(active)
     cached[active] = nil
-    changed()
+    if not deferRefresh then changed() end
 end
 
 function ns.RecordRouteCoin(copper)

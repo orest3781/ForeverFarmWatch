@@ -12,7 +12,9 @@ local function rankBefore(a, b)
     if a.knownPerHour ~= b.knownPerHour then return a.knownPerHour > b.knownPerHour end
     if a.elapsed ~= b.elapsed then return a.elapsed > b.elapsed end
     if a.name ~= b.name then return a.name < b.name end
-    return a.itemID < b.itemID
+    if a.itemID then return not b.itemID or a.itemID < b.itemID end
+    if b.itemID then return false end
+    return a.routeID < b.routeID
 end
 
 local function cashBefore(a, b)
@@ -50,11 +52,14 @@ function ns.GetMeasuredRouteRanks(mode, level, sameLevelOnly, context)
     for _, run in ipairs(reports) do
         local site = ns.GetFarmRouteID(run)
         local target = targets[site]
+        if run.startMode == "camp" and (mode == "all" or (mode == "mine" and run.level and level and run.level <= level)) then
+            target = run
+        end
         if target and not run.active and run.elapsed > 0 and (not sameLevelOnly or run.level == level) then
             local rank = byRoute[site]
             if not rank then
                 rank = {
-                    itemID = target.itemID, routeID = site, target = target, name = ns.routes[target.itemID].name,
+                    itemID = target.itemID, routeID = site, target = target, name = target.startMode == "camp" and target.name or ns.routes[target.itemID].name,
                     latestRun = run,
                     runs = 0, elapsed = 0, kills = 0, targetKills = 0, units = 0,
                     knownValue = 0, unknownItems = 0, pendingItemInfo = false, missing = {},

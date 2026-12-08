@@ -53,6 +53,7 @@ local function draw()
     local level = playerLevel()
     journal.ranked:SetEnabled(not ranked)
     journal.history:SetEnabled(ranked)
+    journal.camps:SetText(ns.GetCharacterSettings().discoverCamps ~= false and "Auto camps: on" or "Auto camps: off")
     journal.mode:SetShown(ranked)
     journal.scope:SetShown(ranked)
     journal.reprice:SetShown(ranked and not payouts)
@@ -78,7 +79,7 @@ local function draw()
         row:SetShown(entry ~= nil)
         if entry then
             local target = ranked and entry.target or targets[entry.itemID]
-            row.target = target or { itemID = entry.itemID, name = entry.name, zone = entry.zone }
+            row.target = target or entry
             row.name:SetText(entry.name)
             if ranked then
                 local routeLevel = ns.FarmLevelLabel(row.target)
@@ -105,7 +106,7 @@ local function draw()
             end
             anyPartial = anyPartial or partial
             row.rate:SetTextColor(1, partial and 0.75 or 0.89, partial and 0.48 or 0.68)
-            row.route:SetShown(target ~= nil)
+            row.route:SetShown(target ~= nil and target.startMode ~= "camp")
             row.map:SetDestination(ranked and target or ns.FarmRunMapLocation(entry, target), "Map")
         end
     end
@@ -172,11 +173,16 @@ local function createJournal()
     end)
     journal.ranked = button(journal, "Ranked routes", 15, 48, 112, function() setView("rank") end)
     journal.history = button(journal, "Run history", 130, 48, 103, function() setView("history") end)
+    journal.camps = button(journal, "", 236, 48, 111, function()
+        ns.SetCampDetectionEnabled(ns.GetCharacterSettings().discoverCamps == false)
+        refresh()
+    end)
+    help(journal.camps, "Automatic camp recording", "Three consecutive kills of the same creature near one spot within two minutes start a run from the first kill. Leaving the camp or three idle minutes saves it. Turning this off saves an open automatic run.")
     journal.mode = button(journal, "", 351, 48, 126, function()
         mode = mode == "mine" and "gathering" or mode == "gathering" and "all" or "mine"
         setView("rank")
     end)
-    help(journal.mode, "Routes to compare", "My level includes combat routes whose highest target is at or below your current level. Click to switch to Gathering or All routes.")
+    help(journal.mode, "Routes to compare", "My level includes routes whose highest target is at or below your level and camps you recorded at this level or earlier. Click to switch to Gathering or All routes.")
     journal.scope = button(journal, "", 481, 48, 145, function()
         sameLevelOnly = not sameLevelOnly
         setView("rank")
