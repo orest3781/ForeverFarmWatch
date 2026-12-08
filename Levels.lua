@@ -7,6 +7,7 @@ local combat = {
     -- Savannah Huntress 3415, Screeching Harpy 4100, Stonelash Scorpid 11735:
     -- https://www.foreverdb.app/en/forever/npcs/3415/savannah-huntress
     [5134] = { 11, 12 }, [5117] = { 28, 29 }, [19933] = { 54, 55 },
+    [11407] = {21, 22}, [4582] = {39, 40}, [11404] = {56, 58},
     -- Lesser Rock Elemental 2735, Fleshflay Ravener 249228, Wiry Swoop 2969:
     -- https://wowfah.com/npc/fleshflay-ravener-249228 and https://foreverbeasts.com/en/beasts/wiry-swoop-2969/
     [8150] = { 37, 39 }, [14047] = { 57, 58 }, [6889] = { 5, 7 },

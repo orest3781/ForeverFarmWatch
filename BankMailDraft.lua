@@ -80,7 +80,9 @@ function ns.PlanBankDraft(minimum)
         if row.group == 1 and row.rate >= minimum / 100 then
             local items = stacks[row.itemID] or {}
             table.sort(items, largerStack)
-            local spare = -(reserve[row.itemID] or 0)
+            local prize, forPrize
+            if ns.DarkmoonReserved then prize, forPrize=ns.DarkmoonReserved(row.itemID) end
+            local spare = -(reserve[row.itemID] or 0) - (forPrize or (prize and math.huge) or 0)
             for _, item in ipairs(items) do spare = spare + item.count end
             for _, item in ipairs(items) do
                 if item.count <= spare then

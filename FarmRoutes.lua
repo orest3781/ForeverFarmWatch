@@ -130,13 +130,14 @@ routes[4093] = { id = "glasshide-flats-near-gadgetzan", mapID = 1446, name = "Gl
 routes[4092] = routes[4093]
 
 -- Monstrous Plaguebat 8602: northern spawn clusters in Polestar_QuestDB/Npcs.lua.
-routes[11403] = { id = "northern-plaguebat-sweep", mapID = 1423, name = "Northern plaguebat sweep", loop = true, stops = {
+routes[11403] = { id = "northern-plaguebat-sweep", mapID = 1423, name = "Northern plaguebat sweep", npcIDs = {8602}, loop = true, stops = {
     { x = 41.8, y = 28.2, label = "Hunt Monstrous Plaguebats" },
     { x = 43.8, y = 19.8, label = "Check the northern bats" },
     { x = 48.4, y = 25.8, label = "Sweep the eastern group" },
     { x = 44.4, y = 30.1, label = "Hunt the southern bats" },
 } }
 routes[11402] = routes[11403]
+routes[11404] = routes[11403]
 
 -- QuestieDB/support/Forever/Zones/dungeons.lua entry 16554. The pin is the exterior tunnel mouth.
 routes[13819] = { id = "blackmaw-hold-approach", mapID = 1447, name = "Blackmaw Hold approach", loop = false, stops = {

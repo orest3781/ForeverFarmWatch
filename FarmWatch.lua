@@ -775,6 +775,8 @@ SlashCmdList.FOREVERFARMWATCH = function(message)
         if ns.OpenFarmWorkspace then ns.OpenFarmWorkspace("home") else ns.OpenFarmBrowser() end
     elseif command == "farms" then
         ns.OpenFarmBrowser()
+    elseif command == "faire" or command == "darkmoon" then
+        ns.OpenFarmWorkspace("faire")
     elseif command == "runs" then
         ns.OpenRunJournal()
     elseif command == "mail" then

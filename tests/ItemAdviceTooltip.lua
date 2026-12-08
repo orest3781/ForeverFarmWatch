@@ -61,7 +61,11 @@ local stock
 local function pinned(itemID)
     if stock and itemID == id then return "Azure Silk Cloak", 2, stock end
 end
-local function loadHooks() assert(loadfile("ItemAdviceTooltip.lua"))("ForeverFarmWatch", {GetItemSaleAdvice = answer, PinnedReagent=pinned}) end
+local prizeStock
+local function reserved(itemID)
+    if prizeStock and itemID==id then return "Lesser Darkmoon Prize",5,prizeStock end
+end
+local function loadHooks() assert(loadfile("ItemAdviceTooltip.lua"))("ForeverFarmWatch", {GetItemSaleAdvice = answer, PinnedReagent=pinned, DarkmoonReserved=reserved}) end
 loadHooks()
 local data = {id = id, hyperlink = link, lines = {{type = 11, price = 157}}}
 tip.primary, tip.link = data, link
@@ -96,6 +100,10 @@ callback(tip, data)
 assert(not tip.rows[2]:find("Azure Silk Cloak"))
 stock = nil
 tip.processingInfo = {getterName="GetBagItem",getterArgs={0,4}}
+prizeStock=3
+tip:clear(); callback(tip,data)
+assert(tip.rows[2]:find("Keep",1,true) and tip.rows[2]:find("Lesser Darkmoon Prize",1,true))
+prizeStock=nil
 
 tip:clear()
 quest.questID, row.isBound, row.hasNoValue, row.stackCount = 99, true, true, 8

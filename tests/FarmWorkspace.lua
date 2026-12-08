@@ -491,4 +491,28 @@ sources.detail.lines[1].map.scripts.OnClick(sources.detail.lines[1].map)
 assert(chosen.mapID==1431 and not chosen.x and not chosen.y)
 sources.modes.Vendor.scripts.OnClick()
 assert(sources.empty:IsShown() and not sources.detail:IsShown())
+-- Open the prize planner by slash command, browse a farm, and track it only on request.
+assert(loadfile("Darkmoon.lua"))("ForeverFarmWatch", ns)
+assert(loadfile("DarkmoonView.lua"))("ForeverFarmWatch", ns)
+C_DateAndTime={GetCurrentCalendarTime=function() return {year=2026,month=12,monthDay=7,hour=12} end}
+C_CurrencyInfo={GetCurrencyInfo=function() return {quantity=0} end}
+C_Reputation={GetFactionDataByID=function() return {currentStanding=0} end}
+C_Item={GetItemCount=function() return 0 end}
+ns.GetTrackedItemID=function() return tracked end
+ns.ToggleTracking=function(hunt) tracked=hunt.itemID end
+SlashCmdList.FOREVERFARMWATCH("faire")
+assertPage("faire")
+local faire=pages.faire
+assert(faire.hunt.itemID==5117 and faire.when.text:find("Mulgore",1,true))
+faire.nextPrize.scripts.OnClick()
+assert(faire.prize.text=="Lesser Darkmoon Prize" and faire.step.text:find("Collect 5",1,true))
+faire.hunts[2].scripts.OnClick()
+assert(faire.hunt.itemID==11407 and not ns.GetCharacterSettings().darkmoonHunt)
+recorded={itemID=3182}
+faire.track.scripts.OnClick()
+assert(faire.step.text:find("Finish your current run",1,true) and not ns.GetCharacterSettings().darkmoonHunt)
+recorded=nil
+faire.track.scripts.OnClick()
+assert(tracked==11407 and ns.GetCharacterSettings().darkmoonHunt==11407)
+assert(faire.handin.destination.name=="Yebb Neblegear" and faire.redeem.destination.name=="Gelvas Grimegate")
 print("Farm workspace passed")

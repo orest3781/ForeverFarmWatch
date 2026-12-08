@@ -295,6 +295,7 @@ end
 
 function ns.RefreshTrackedYield()
     if not card or not tracksYield() then return end
+    if characterSettings().darkmoonHunt==target.itemID then return end
     local run = ns.GetActiveRouteRun()
     local perHour, pace
     if run and ns.IsSameFarmRoute(run, target.itemID) and run.hasModel then
@@ -312,7 +313,10 @@ local function drawCard()
     local getIcon = C_Item and C_Item.GetItemIconByID or GetItemIcon
     card.icon:SetTexture(getIcon and getIcon(target.itemID) or 134400)
     local hourly = tracksYield()
-    if hourly then
+    local prize=ns.GetDarkmoonTrackerText and ns.GetDarkmoonTrackerText(target.itemID)
+    if prize then
+        card.progress:SetText(prize)
+    elseif hourly then
         ns.RefreshTrackedYield()
     else
         local getCount = C_Item and C_Item.GetItemCount or GetItemCount
@@ -324,6 +328,10 @@ local function drawCard()
         end
     end
     ns.RefreshTrackedRoute()
+end
+
+function ns.RefreshDarkmoonTracker()
+    if target and card then drawCard() end
 end
 
 local function setTarget(nextTarget)
@@ -340,12 +348,16 @@ local function setTarget(nextTarget)
         if armed and (not target or armed ~= ns.GetFarmRouteID(target)) then ns.DisarmRouteRun() end
     end
     characterSettings().trackedItemID = id
+    if characterSettings().darkmoonHunt~=id then characterSettings().darkmoonHunt=nil end
     if target then
         if not card then card = createCard() end
         drawCard()
         card:Show()
         if not ticker then
             events:RegisterEvent("BAG_UPDATE_DELAYED")
+            events:RegisterEvent("CURRENCY_DISPLAY_UPDATE")
+            events:RegisterEvent("UPDATE_FACTION")
+            events:RegisterEvent("PLAYER_LEVEL_UP")
             events:RegisterEvent("PLAYER_REGEN_DISABLED")
             events:RegisterEvent("PLAYER_REGEN_ENABLED")
             ticker = C_Timer.NewTicker(30, function() setTarget(findTarget(ns.GetTrackedItemID())) end)
@@ -358,6 +370,9 @@ local function setTarget(nextTarget)
             ticker = nil
         end
         events:UnregisterEvent("BAG_UPDATE_DELAYED")
+        events:UnregisterEvent("CURRENCY_DISPLAY_UPDATE")
+        events:UnregisterEvent("UPDATE_FACTION")
+        events:UnregisterEvent("PLAYER_LEVEL_UP")
         events:UnregisterEvent("PLAYER_REGEN_DISABLED")
         events:UnregisterEvent("PLAYER_REGEN_ENABLED")
     end
@@ -380,6 +395,8 @@ events:SetScript("OnEvent", function(self, event)
         setTarget(findTarget(characterSettings().trackedItemID))
     elseif event == "BAG_UPDATE_DELAYED" and target then
         drawCard()
+    elseif event=="CURRENCY_DISPLAY_UPDATE" or event=="UPDATE_FACTION" or event=="PLAYER_LEVEL_UP" then
+        if target and characterSettings().darkmoonHunt==target.itemID then drawCard() end
     elseif target then
         ns.RefreshTrackedRoute()
     end

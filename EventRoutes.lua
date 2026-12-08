@@ -16,6 +16,18 @@ routes[5134] = {
     },
 }
 
+-- Forever drop tables (11407, 4582) and Polestar_QuestDB/Npcs.lua spawn clusters.
+routes[11407] = {
+    npcIDs={3809}, id="astranaar-ashenvale-bears", mapID=1440, name="Bears south of Astranaar", loop=true,
+    stops={stop(40.7,66.7,"Hunt Ashenvale Bears"),stop(44.0,63.1,"Sweep the eastern spawns"),
+        stop(41.9,61.5,"Check the northern group"),stop(39.4,64.2,"Return through the western group")},
+}
+routes[4582] = {
+    npcIDs={4685}, id="southeast-desolace-ley-hunters", mapID=1443, name="Southeastern Ley Hunters", loop=true,
+    stops={stop(79.3,81.1,"Hunt the southern Ley Hunters"),stop(79.8,77.0,"Sweep north"),
+        stop(81.7,76.1,"Check the eastern group")},
+}
+
 -- Tin Vein, Polestar_QuestDB Objects.lua; https://www.foreverdb.app/en/forever/objects/3764/tin-vein
 routes[2836] = {
     id = "tin-northwest-of-camp-taurajo", mapID = 1413, name = "Tin northwest of Camp Taurajo", loop = false,

@@ -8,6 +8,7 @@ local sections = {
     { "craft", "Professions", "INV_Misc_Book_09" },
     { "recipes", "Recipe sources", "INV_Scroll_03" },
     { "farms", "Farm catalog", "INV_Misc_Map_01" },
+    { "faire", "Darkmoon prizes", "INV_Misc_Ticket_Tarot_Stack_01" },
     { "sells", "What sells", "INV_Misc_Coin_01" },
     { "watch", "AH watchlist", "INV_Misc_Spyglass_03" },
     { "runs", "My runs", "INV_Misc_Book_09" },
@@ -231,6 +232,7 @@ function ns.OpenFarmWorkspace(key)
         local home = pages.home
         if home:IsShown() then home:Refresh() else home:Show() end
     elseif key == "farms" then ns.OpenFarmBrowser()
+    elseif key == "faire" then ns.OpenDarkmoonPrizes()
     elseif key == "next" then ns.OpenNextFarm()
     elseif key == "sells" then ns.OpenWhatSells()
     elseif key == "watch" then ns.OpenAuctionWatch()

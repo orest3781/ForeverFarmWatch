@@ -14,6 +14,12 @@ local faire = {
             sources = { "https://www.foreverdroprate.com/mobs/3415" },
             loot = { { itemID = 5134, name = "Small Furry Paw", units = 10, sampleSize = 55 } },
         } },
+    { 11407, "Torn Bear Pelt", 5, unit = "turn-in", "Yebb trades five pelts for four tickets while this tier is available.",
+        "Ashenvale. Hunt Ashenvale Bears south of Astranaar.", zone = "Ashenvale", mapID = 1440 },
+    { 4582, "Soft Bushy Tail", 5, unit = "turn-in", "Yebb trades five tails for eight tickets while this tier is available.",
+        "Desolace. Hunt Ley Hunters in the southeast.", zone = "Desolace", mapID = 1443 },
+    { 11404, "Evil Bat Eye", 10, unit = "turn-in", "Yebb trades ten eyes for twenty tickets.",
+        "Eastern Plaguelands. Hunt Monstrous Plaguebats on the northern sweep.", zone = "Eastern Plaguelands", mapID = 1423 },
     -- Kerri's weights: https://www.wowhead.com/forever/quest=7889 and https://www.wowhead.com/forever/spell=3116
     -- https://www.wowhead.com/forever/object=3764
     { 2836, "Coarse Stone", 10, unit = "turn-in", "Blacksmiths use one stone per Coarse Weightstone. Kerri Hicks takes ten finished weightstones per Faire turn-in.",
@@ -164,6 +170,19 @@ local faireDates = {
     { 2027, 11, 8 }, { 2027, 12, 6 },
 }
 
+function ns.GetDarkmoonWindow(today)
+    today = today or (C_DateAndTime and C_DateAndTime.GetCurrentCalendarTime and C_DateAndTime.GetCurrentCalendarTime())
+    if not (today and today.year and beforeMonth[today.month] and today.monthDay and today.hour) then return end
+    local now = realmMinute(today.year,today.month,today.monthDay,today.hour,today.minute)
+    for _, date in ipairs(faireDates) do
+        local starts = realmMinute(date[1],date[2],date[3],4)
+        if now < starts + 7 * DAY then
+            local when, days = window(now,starts,starts+7*DAY)
+            return date[2] % 2 == 0 and "Mulgore" or "Elwynn Forest", when, days, date
+        end
+    end
+end
+
 local function addHolidays(rows, today)
     local now = realmMinute(today.year, today.month, today.monthDay, today.hour, today.minute)
     -- Realm fishing hours: https://foreverdb.net/events/stranglethorn-fishing-extravaganza
@@ -175,15 +194,8 @@ local function addHolidays(rows, today)
             append(rows, fishingContest, "Stranglethorn fishing contest", when, days)
         end
     end
-    for _, date in ipairs(faireDates) do
-        local starts = realmMinute(date[1], date[2], date[3], 4)
-        local when, days = window(now, starts, starts + 7 * DAY)
-        if when then
-            local place = date[2] % 2 == 0 and "Mulgore" or "Elwynn"
-            append(rows, faire, "Darkmoon Faire (" .. place .. ")", when, days)
-            break
-        end
-    end
+    local place, when, days = ns.GetDarkmoonWindow(today)
+    if when then append(rows, faire, "Darkmoon Faire (" .. place .. ")", when, days) end
     -- Annual realm calendar entry, including the January tail of December's
     -- holiday: https://foreverdb.net/events/feast-of-winter-veil
     local year = today.month == 1 and today.year - 1 or today.year

@@ -152,4 +152,9 @@ reset(); db.craftPin=nil; bags={}
 for i=1,15 do bags[i]=stack(1,i) end
 local list=ns.PlanBankDraft(90)
 assert(#list==12 and list[1].count==15 and list[12].count==4)
+ns.DarkmoonReserved=function(id) if id==1 then return "Lesser Darkmoon Prize", 110, 120 end end
+list=ns.PlanBankDraft(90)
+assert(#list==1 and list[1].count==10)
+ns.DarkmoonReserved=function() return "Unknown ticket balance" end
+assert(#ns.PlanBankDraft(90)==0)
 print("Bank drafts, sale filters, two mailbox composers and manual-send attribution passed")

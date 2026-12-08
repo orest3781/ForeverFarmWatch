@@ -20,6 +20,7 @@ Each item shows up to three observed unit buyouts with quantities and the total 
 | `/farmwatch sells` | Rank items by sell-through. Open **Farm map** for a catalog source of a drop, also available beside AH watchlist prices. |
 | `/farmwatch watchlist` | Review AH visits, visible supply, and the bank seller’s realized proceeds, expirations and cancellations. |
 | `/farmwatch farms` | Browse farms, inspect a route, and track a target. |
+| `/farmwatch faire` | Pick a Darkmoon prize, track a hunting route and map the animal-part hand-in and ticket redemption. |
 | `/farmwatch runs` | Review kills, loot, opening estimates, and realized payouts. |
 | `/farmwatch mail` | Follow farm loot sent to a bank alt and configure auction-stock drafts. |
 | `/farmwatch mailfill` | Prepare a fresh bank draft at an open mailbox. |
@@ -28,6 +29,8 @@ Each item shows up to three observed unit buyouts with quantities and the total 
 | `/farmwatch craft` | Return to the craft planner to check ingredients, compare skill-ups, and pin a shopping list. |
 
 TradeSkillMaster supplies market prices and sales history. Auctionator can supply auction prices. The profession planner reads the installed OneForAll recipe, reagent, trainer, and gathering catalogs. Open your character’s own profession window to refresh learned recipes.
+
+Open **Darkmoon prizes** and choose a reward. The bar shows tickets already in your Currency tab. Choose one of Yebb’s six animal parts to see its bag count, tickets per batch, hunting level and how many more you need. Early tiers have reputation cutoffs. When a single tier falls short, the planner shows how many tickets to earn from another source. **Track prize farm** puts progress on the route tracker and reserves that goal’s drops in Farm Watch’s bag advice and bank-mail drafts. **Yebb · turn in** and **Gelvas · prizes** open separate maps for the scheduled fairground. Speak to each NPC in game to exchange the goods and redeem the tickets.
 
 In **Farm catalog**, try typing `Stonetalon spider` to find a drop by name and zone. Track Spider's Silk and open **Overview** to see the farm, current stop, and map at the top. Click **Start on first kill**. You can open **Run details**, browse earlier runs, and choose **Keep waiting**. Your first qualifying kill starts the timer and counts as kill one. Map buttons on recommendations, saved runs and payouts let you revisit a camp while keeping your current farm tracked.
 

@@ -3,6 +3,7 @@ local _, ns = ...
 -- English client names for /targetexact, from the Forever creature records.
 -- Both Blackmaw Champion IDs share a name and therefore one targeting button.
 local names = {
+    [3809] = "Ashenvale Bear", [4685] = "Ley Hunter",
     [157] = "Goretusk", [690] = "Cold Eye Basilisk",
     [755] = "Lost One Mudlurker",
     [1044] = "Flamesnorting Whelp", [1069] = "Crimson Whelp",

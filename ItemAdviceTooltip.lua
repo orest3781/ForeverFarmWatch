@@ -170,6 +170,13 @@ local function append(tip, data)
     local bagIDs = Enum and Enum.BagIndex or {}
     if ns.PinnedReagent and ctx.bag and (ctx.bag >= 0 and ctx.bag <= 4 or ctx.bag == bagIDs.ReagentBag or ctx.bag == bagIDs.Keyring) then
         local craft, need, have = ns.PinnedReagent(id)
+        if ns.DarkmoonReserved then
+            local prize, forPrize, carried=ns.DarkmoonReserved(id)
+            if prize and carried then
+                craft=craft and (craft.." + "..prize) or prize
+                need,have=(need or 0)+(forPrize or carried),carried
+            end
+        end
         if craft then
             if have <= need then
                 verdict, detail = "Keep", ("%s · %d / %d in bags"):format(craft, have, need)
