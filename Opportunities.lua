@@ -75,7 +75,52 @@ local fishingContest = {
     { 6362, "Raw Rockscale Cod", 1, unit = "craft", "One raw cod cooks into food that grants 12 Fishing for 15 minutes. Vendors also sell the cooked fish.",
         "Stranglethorn Vale. Fish the open coastal water around Booty Bay before the Sunday contest.", zone = "Stranglethorn Vale", mapID = 1434 },
 }
+-- Wowhead Forever's NPC tables count positive loot windows. For stackable
+-- materials this model values one unit per matching window.
+local function rareHunt(camp, npcID, loots, drops)
+    for _, drop in ipairs(drops) do drop.sampleSize = loots end
+    return {
+        name = camp, event = "Rare drops", npcIDs = { npcID }, loot = drops,
+        killsPerHour = 40, paceBasis = "Scenario", perLoot = true,
+        sample = ("Wowhead Forever: %d looted mobs. Counts one unit per positive loot. Only the listed items are valued."):format(loots),
+        sources = { "https://www.wowhead.com/forever/npc=" .. npcID },
+    }
+end
+
 local evergreen = {
+    { 6661, "Recipe: Savory Deviate Delight", 1, unit = "rare drop", "The cooking recipe is a rare bonus while farming linen.",
+        "The Barrens. Hunt level 12–13 Southsea Brigands along the coast south of Ratchet.",
+        "Rare drops", zone = "The Barrens", mapID = 1413,
+        yieldModel = rareHunt("Southsea Brigands", 3381, 42280, {
+            { itemID = 2589, name = "Linen Cloth", units = 14685 },
+            { itemID = 6661, name = "Recipe: Savory Deviate Delight", units = 16, rare = true },
+        }) },
+    -- https://www.wowhead.com/forever/object=176582/shellfish-trap
+    { 6367, "Big Iron Fishing Pole", 1, unit = "rare drop", "Wowhead Forever lists the pole in about 1.6% of opened Shellfish Traps. Both factions can open them.",
+        "Desolace. Dive for Shellfish Traps off Shadowprey Village. Start a timed run manually before opening your first trap.",
+        "Rare drops", zone = "Desolace", mapID = 1443 },
+    { 4724, "Humbert's Helm", 1, unit = "rare drop", "The riflemen can drop Humbert's Helm and the tailoring pattern for Boots of the Enchanter.",
+        "Hillsbrad Foothills. Hunt level 29–30 elite Dun Garok Riflemen inside the dwarven stronghold.",
+        "Rare drops", zone = "Hillsbrad Foothills", mapID = 1424, faction = "Horde",
+        yieldModel = rareHunt("Dun Garok Riflemen", 2345, 7020, {
+            { itemID = 4306, name = "Silk Cloth", units = 1452 }, { itemID = 2592, name = "Wool Cloth", units = 542 },
+            { itemID = 4724, name = "Humbert's Helm", units = 265, rare = true },
+            { itemID = 4352, name = "Pattern: Boots of the Enchanter", units = 2, rare = true },
+        }) },
+    { 5773, "Pattern: Robes of Arcana", 1, unit = "rare drop", "The pattern requires Tailoring 125. Each robe uses two Spider's Silk.",
+        "Darkshore. Hunt level 28–29 Dark Strand Voidcallers in the Tower of Althalaxx.",
+        "Rare drops", zone = "Darkshore", mapID = 1439,
+        yieldModel = rareHunt("Dark Strand Voidcallers", 2337, 2258, {
+            { itemID = 4306, name = "Silk Cloth", units = 572 },
+            { itemID = 5773, name = "Pattern: Robes of Arcana", units = 39, rare = true },
+        }) },
+    { 8498, "Tiny Emerald Whelpling", 1, unit = "rare drop", "Dreaming Whelps can drop the companion and Small Flame Sacs.",
+        "Swamp of Sorrows. Hunt level 35–36 Dreaming Whelps in the western swamp.",
+        "Rare drops", zone = "Swamp of Sorrows", mapID = 1435,
+        yieldModel = rareHunt("Dreaming Whelps", 741, 5799, {
+            { itemID = 4402, name = "Small Flame Sac", units = 547 },
+            { itemID = 8498, name = "Tiny Emerald Whelpling", units = 3, rare = true },
+        }) },
     -- https://www.wowhead.com/forever/quest=5421. Forever reports only confirm the fish reward.
     { 13545, "Shellfish", 5, unit = "turn-in", "At level 25, give Jinar'Zillen five Shellfish for one Bloodbelly Fish. Repeat at the Shadowprey Village dock.",
         "Desolace. Dive for Shellfish Traps off Shadowprey Village. Open the traps on the seabed.",
@@ -152,6 +197,7 @@ local function append(rows, items, event, when, days)
 end
 
 function ns.FarmBagProgress(target, count)
+    if target.unit == "rare drop" then return ("%s in bags"):format(count or "?") end
     if target.handin and type(count) == "number" then
         local level = UnitLevel and UnitLevel("player")
         if level and level > 0 and level < target.handin.level then

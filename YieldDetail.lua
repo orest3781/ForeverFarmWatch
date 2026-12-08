@@ -19,8 +19,16 @@ local function showBreakdown(self)
     for _, part in ipairs(estimate.parts) do
         local contribution = part.perHour and (amount(part.perHour) .. "/hr") or "Missing TSM price"
         GameTooltip:AddLine(part.name .. (part.skinning and " (Skinning)" or ""), 1, 0.84, 0.5)
-        local rate = part.unitsPerKill and ("%.1f/hr"):format(part.unitsPerKill * estimate.pace) or "Unknown yield"
+        local rateFormat = part.rare and "%.3f/hr" or "%.1f/hr"
+        local rate = part.unitsPerKill and rateFormat:format(part.unitsPerKill * estimate.pace) or "Unknown yield"
         GameTooltip:AddLine(("%s × %s each = %s"):format(rate, amount(part.unitPrice), contribution), 0.88, 0.90, 0.88)
+        if part.rare and part.unitsPerKill then
+            local chance = 1 - (1 - part.unitsPerKill)^20
+            GameTooltip:AddLine(("Rare drop · %.3f%% per looted mob · %.1f%% chance in 20 loots"):format(100 * part.unitsPerKill, 100 * chance), 0.88, 0.90, 0.88)
+            local sales = ns.GetFarmSaleSources(part.itemID)
+            if sales.regionPrice then GameTooltip:AddLine("TSM regional sale average  ·  " .. amount(sales.regionPrice)) end
+            if sales.regionRate then GameTooltip:AddLine(("TSM regional sale rate  ·  %.1f%%"):format(100 * sales.regionRate)) end
+        end
     end
     if estimate.coinPerHour > 0 then GameTooltip:AddLine("Looted coin  ·  " .. amount(estimate.coinPerHour) .. "/hr") end
     if not estimate.perHour and estimate.knownPerHour > 0 then
@@ -100,7 +108,7 @@ end
 
 function ns.DrawYieldDetail(window, target, estimate)
     local model = target.yieldModel or target
-    window.detailTitle:SetText(model.name)
+    window.detailTitle:SetText(target.unit == "rare drop" and target.name or model.name)
     window.detailEvent:SetText(model.event .. "  ·  " .. target.zone)
     window.reasonLabel:SetText("Valued loot")
     local names, hasSkins = {}, false
@@ -116,6 +124,18 @@ function ns.DrawYieldDetail(window, target, estimate)
         target.vendorCopper and "loot" or "TSM"))
     window.priceLabel:SetText(target.vendorCopper and "Est. gray loot / hr" or "Est. gross per hour")
     window.priceValue:SetText(estimate.perHour and amount(estimate.perHour) or "Price unavailable")
+    if target.unit == "rare drop" then
+        local function hourly(value)
+            return value and (amount(value) .. "/hr") or "Missing price"
+        end
+        window.reasonLabel:SetText("Sampled loot at TSM asks")
+        window.reason:SetText(("Ordinary drops  ·  %s\nRare drops (long-run average)  ·  %s"):format(
+            hourly(estimate.ordinaryPerHour), hourly(estimate.rarePerHour)))
+        window.priceLabel:SetText("Long-run gross per hour")
+        window.breakdown:SetText("Drop odds & value")
+    else
+        window.breakdown:SetText("Loot breakdown")
+    end
     local controls = window.yieldControls
     if controls.target and controls.target.itemID ~= target.itemID then controls.pace:ClearFocus() end
     if not controls.pace:HasFocus() then controls.pace:SetText(tostring(estimate.pace)) end

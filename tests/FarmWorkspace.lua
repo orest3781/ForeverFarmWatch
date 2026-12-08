@@ -236,7 +236,7 @@ GameTooltip = {IsOwned=function() return false end, Hide=function() end}
 UnitLevel = function() return 36 end
 C_Timer.NewTicker = function() return {Cancel=function() end} end
 SlashCmdList = {}
-for _, name in ipairs({"Prices","VendorFarms","Opportunities","EventRoutes","FarmRoutes","FarmLocation","Yield","YieldLeveling",
+for _, name in ipairs({"Prices","SalesSources","VendorFarms","Opportunities","EventRoutes","FarmRoutes","FarmLocation","Yield","YieldLeveling",
     "YieldHighLevel","Levels","YieldDetail","RunPayouts","FarmWatch","BankMailDraft","BankMailView","RunJournal","NextFarmView","FarmHome"}) do
     assert(loadfile(name..".lua"))("ForeverFarmWatch",ns)
 end
@@ -528,5 +528,33 @@ assert(catalog.bagCount.text:find("turn-in at level 40",1,true))
 ns.OpenFarmWatchItem(3182)
 assert(not catalog.handin:IsShown())
 UnitFactionGroup=function() return "Alliance" end
-for _,farm in ipairs(ns.GetFarmCatalog()) do assert(farm.itemID~=13545) end
+for _,farm in ipairs(ns.GetFarmCatalog()) do assert(farm.itemID~=13545 and farm.itemID~=4724) end
+local quotes = {[4402]=1000,[8498]=500000}
+ns.GetTSMBuyout = function(id) return quotes[id] end
+ns.GetFarmSaleSources=function() return {regionPrice=69900,regionRate=0.649} end
+ns.OpenFarmWatchItem(6367)
+assert(catalog.detailTitle.text=="Big Iron Fishing Pole" and catalog.marketValue.text:find("64.9%",1,true))
+assert(catalog.reason.text:find("1.6%",1,true) and not catalog.yieldControls:IsShown())
+ns.OpenFarmWatchItem(8498)
+assert(catalog.detailTitle.text=="Tiny Emerald Whelpling" and catalog.reason.text:find("Rare drops",1,true))
+assert(catalog.breakdown.text=="Drop odds & value")
+local target=catalog.breakdown.target
+local function near(a,b) return math.abs(a-b)<0.000001 end
+local estimate=ns.EstimateFarmYield(target,20)
+assert(near(estimate.ordinaryPerHour,20*547/5799*1000) and near(estimate.rarePerHour,20*3/5799*500000))
+assert(near(estimate.perHour,estimate.ordinaryPerHour+estimate.rarePerHour))
+quotes[8498]=nil
+estimate=ns.EstimateFarmYield(target,20)
+assert(estimate.ordinaryPerHour and not estimate.rarePerHour and not estimate.perHour)
+quotes[4402], quotes[8498]=nil,500000
+estimate=ns.EstimateFarmYield(target,20)
+assert(not estimate.ordinaryPerHour and estimate.rarePerHour and not estimate.perHour)
+local lines={}
+GameTooltip.SetOwner=function() end
+GameTooltip.SetText=function() end
+GameTooltip.AddLine=function(_,s) lines[#lines+1]=s end
+GameTooltip.Show=function() end
+catalog.breakdown.scripts.OnEnter(catalog.breakdown)
+local tooltip=table.concat(lines,"\n")
+assert(tooltip:find("0.052% per looted mob",1,true) and tooltip:find("1.0% chance in 20 loots",1,true) and tooltip:find("64.9%",1,true))
 print("Farm workspace passed")

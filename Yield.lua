@@ -96,6 +96,7 @@ function ns.EstimateFarmYield(farm, samplePace)
     for _, loot in ipairs(model.loot) do
         if not loot.skinning or skinning then
             local part = { itemID = loot.itemID, name = loot.name, skinning = loot.skinning == true }
+            part.rare = loot.rare
             result.parts[#result.parts + 1] = part
             if nonnegative(loot.units) and nonnegative(loot.sampleSize) and loot.sampleSize > 0 then
                 part.unitsPerKill = loot.units / loot.sampleSize
@@ -121,5 +122,18 @@ function ns.EstimateFarmYield(farm, samplePace)
         end
     end
     if result.priced == result.eligible then result.perHour = result.knownPerHour end
+    -- Keep the gross forecast intact for existing run comparisons. A missing
+    -- rare-item price does not invalidate the ordinary drops (or vice versa).
+    if farm.unit == "rare drop" then
+        local ordinary, rare = coinPerHour, 0
+        for _, part in ipairs(result.parts) do
+            if part.rare then
+                rare = rare and part.perHour and rare + part.perHour
+            else
+                ordinary = ordinary and part.perHour and ordinary + part.perHour
+            end
+        end
+        result.ordinaryPerHour, result.rarePerHour = ordinary, rare
+    end
     return result
 end

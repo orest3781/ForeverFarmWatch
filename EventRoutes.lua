@@ -35,6 +35,42 @@ routes[8483] = {
     },
 }
 
+-- Both items come from the same trap. Share route progress and run attribution.
+routes[6367] = routes[13545]
+
+routes[6661] = {
+    id = "ratchet-southsea-brigands", mapID = 1413, name = "Brigands south of Ratchet", loop = false,
+    stops = {
+        stop(64.1, 43.8, "Start at the northern brigands"),
+        stop(63.6, 46.0, "Follow the camps south"),
+        stop(63.8, 48.9, "Hunt the brigands along the shore"),
+        stop(62.8, 49.9, "Finish at the southern camp"),
+    },
+}
+
+-- Polestar_QuestDB/Npcs.lua, Hillsbrad and Swamp of Sorrows spawn clusters.
+routes[4724] = {
+    id = "dun-garok-riflemen", mapID = 1424, name = "Dun Garok riflemen", loop = true,
+    stops = {
+        stop(71.4, 74.7, "Check the northern riflemen"),
+        stop(70.3, 78.0, "Hunt riflemen in the stronghold"),
+        stop(72.0, 80.4, "Check the southern group"),
+    },
+}
+routes[8498] = {
+    id = "western-swamp-dreaming-whelps", mapID = 1435, name = "Western swamp whelps", loop = true,
+    stops = {
+        stop(12.2, 58.5, "Hunt Dreaming Whelps in the western marsh"),
+        stop(13.6, 64.5, "Sweep the southern pool"),
+        stop(16.7, 56.2, "Check the eastern spawns"),
+    },
+}
+-- Multiple floors of one tower share a map pin. https://azeroth.wiki/forever/creatures/dark-strand-voidcaller
+routes[5773] = {
+    id = "tower-of-althalaxx-voidcallers", mapID = 1439, name = "Tower of Althalaxx", loop = false,
+    stops = { stop(56.3, 25.9, "Hunt Dark Strand Voidcallers in the tower") },
+}
+
 -- Savannah Huntress spawns: https://www.foreverdb.app/en/forever/npcs/3415/savannah-huntress
 routes[5134] = {
     id = "savannah-huntresses-near-the-crossroads", mapID = 1413, name = "Savannah Huntresses near the Crossroads", loop = true,

@@ -3,6 +3,8 @@ local _, ns = ...
 -- Levels describe the mobs at the mapped stops. Item and quest level requirements
 -- describe different activities. The gray and gold/hour sources are in their catalogs.
 local combat = {
+    [6661] = { 12, 13 },
+    [4724] = { 29, 30, elite = true }, [5773] = { 28, 29 }, [8498] = { 35, 36 },
     [8483] = { 40, 42 }, -- Wastewander Thief and Bandit, NPCs 5616 and 5618
     [4306] = { 34, 35 }, -- Lost One Mudlurker, NPC 755
     -- Savannah Huntress 3415, Screeching Harpy 4100, Stonelash Scorpid 11735:
@@ -36,6 +38,7 @@ local combat = {
 -- The skill-specific numbers come from the routes in Opportunities.lua. A profession
 -- check, equipment bonus or the difficulty of reaching a zone is independent of mob level.
 local gathering = {
+    [6367] = "Shellfish traps",
     [13545] = "Shellfish traps", [2838] = "Mining 125",
     [2836] = "Mining 65", [12365] = "Mining 275", [13463] = "Herbalism 270", [13467] = "Herbalism 290",
     [13422] = "Fishing (300 suggested)", [13893] = "Fishing (330 with lure)",

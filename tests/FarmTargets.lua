@@ -74,7 +74,7 @@ toggle()
 assert(panel.shown and first.attrs.macrotext1 == "/targetexact Deepmoss Creeper")
 ns.ToggleTracking(nil)
 
-local gathering = { [2838]=true, [13545]=true, [2836]=true, [12365]=true, [13463]=true, [13422]=true, [13893]=true,
+local gathering = { [6367]=true, [2838]=true, [13545]=true, [2836]=true, [12365]=true, [13463]=true, [13422]=true, [13893]=true,
     [13467]=true, [6362]=true, [4611]=true, [21071]=true, [6358]=true, [8365]=true }
 local hunts, gathers = 0, 0
 for id, farm in pairs(farms) do
@@ -100,5 +100,5 @@ for id, farm in pairs(farms) do
         hunts = hunts + 1
     end
 end
-assert(hunts > 0 and gathers == 13)
+assert(hunts > 0 and gathers == 14)
 print(("Farm targets passed for %d hunting and %d gathering entries"):format(hunts, gathers))

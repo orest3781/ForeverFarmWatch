@@ -96,7 +96,7 @@ local function showWebGuide(target)
 end
 
 local function showYield(entry)
-    return entry.estimate and (entry.target.yieldFarm or ForeverFarmWatchDB.filter == "yield")
+    return entry.estimate and (entry.target.yieldFarm or entry.target.unit == "rare drop" or ForeverFarmWatchDB.filter == "yield")
 end
 
 local function updateBags()
@@ -206,12 +206,18 @@ local function drawDetails()
         window.priceValue:SetText(price.current and (money(price.current) .. "  (" .. price.source .. ")") or "Unavailable")
         window.marketValue:SetText(selected.perLoot and money(math.floor(selected.perLoot + 0.5)) or "Unavailable")
     else
-        window.reasonLabel:SetText(target.unit == "turn-in" and "Turn-in reward" or "Why it sells")
+        window.reasonLabel:SetText(target.unit == "rare drop" and "Drop source" or target.unit == "turn-in" and "Turn-in reward" or "Why it sells")
         window.reason:SetText(target.reason)
         window.priceLabel:SetText("Cached unit ask")
         window.marketLabel:SetText("TSM 14-day market")
         window.priceValue:SetText(price.current and (money(price.current) .. "  (" .. price.source .. ")") or "No cached ask")
         window.marketValue:SetText(price.baseline and money(price.baseline) or "Unavailable")
+        if target.unit == "rare drop" then
+            local sales = ns.GetFarmSaleSources(target.itemID)
+            window.marketLabel:SetText("Regional sale avg / rate")
+            local rate = sales.regionRate and ("%.1f%%"):format(100 * sales.regionRate) or "—"
+            window.marketValue:SetText((sales.regionPrice and money(sales.regionPrice) or "—") .. "  /  " .. rate)
+        end
     end
     updateBags()
     updateActions()
@@ -233,7 +239,7 @@ local function drawRows()
                 hasYield = true
                 local model = t.yieldModel or t
                 local value = entry.estimate.perHour
-                row.title:SetText(model.name)
+                row.title:SetText(t.unit == "rare drop" and t.name or model.name)
                 row.ask:SetText(value and money(math.floor(value + 0.5)) or "Price missing")
                 row.context:SetText(t.zone)
                 row.delta:SetText(("%d kills/hr"):format(entry.estimate.pace))

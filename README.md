@@ -34,6 +34,8 @@ Open **Darkmoon prizes** and choose a reward. The bar shows tickets already in y
 
 For year-round rewards, search **Farm catalog** for **Shellfish** (Horde, level 25) or **Wastewander Water Pouch** (both factions, level 40). Each takes five items. The bag counter shows complete batches, **Show route map** opens the farm, and **Turn-in map** marks the NPC.
 
+Search **rare drops** in the farm catalog. Choose **All levels** to include gathering. The Big Iron Fishing Pole shares the Desolace shellfish route, so changing the target preserves an active dive. The four combat farms show ordinary loot and the long-run contribution from rare items separately at TSM asking prices. **Drop odds & value** shows the chance per looted mob, the estimated chance across 20 loots, and available regional sale evidence. Actual payouts still come from recorded sales.
+
 In **Farm catalog**, try typing `Stonetalon spider` to find a drop by name and zone. Track Spider's Silk and open **Overview** to see the farm, current stop, and map at the top. Click **Start on first kill**. You can open **Run details**, browse earlier runs, and choose **Keep waiting**. Your first qualifying kill starts the timer and counts as kill one. Map buttons on recommendations, saved runs and payouts let you revisit a camp while keeping your current farm tracked.
 
 The expanded tracker and **Run details** show the number of your selected drop and the number of other items looted. Switching drops at the same camp keeps the timer and all loot, and shows how many of the newly selected drop you have collected since the run began. The finished report remembers the last drop you chose. Use the minus button on the floating tracker to collapse it during play.
