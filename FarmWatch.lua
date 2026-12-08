@@ -111,7 +111,7 @@ local function updateBags()
     end
     local need = t.quantity
     if type(count) == "number" and need and need > 0 then
-        window.bagCount:SetText(("%d in bags   ·   %d per %s"):format(count, need, t.unit or "use"))
+        window.bagCount:SetText(ns.FarmBagProgress(t, count))
         window.bagBar:Show()
         window.bagBar:SetMinMaxValues(0, need)
         window.bagBar:SetValue(math.min(count, need))
@@ -185,6 +185,7 @@ local function drawDetails()
     window.detailTitle:SetText(target.name)
     window.detailEvent:SetText(target.event .. "  ·  " .. target.when)
     window.route:SetText(target.where)
+    window.handin:SetDestination(target.handin, "Turn-in map")
     drawRoute(target)
     local hourly = not not showYield(selected)
     window.yieldControls:SetShown(hourly)
@@ -205,7 +206,7 @@ local function drawDetails()
         window.priceValue:SetText(price.current and (money(price.current) .. "  (" .. price.source .. ")") or "Unavailable")
         window.marketValue:SetText(selected.perLoot and money(math.floor(selected.perLoot + 0.5)) or "Unavailable")
     else
-        window.reasonLabel:SetText("Why it sells")
+        window.reasonLabel:SetText(target.unit == "turn-in" and "Turn-in reward" or "Why it sells")
         window.reason:SetText(target.reason)
         window.priceLabel:SetText("Cached unit ask")
         window.marketLabel:SetText("TSM 14-day market")
@@ -339,6 +340,7 @@ local function refresh()
         local route = ns.GetFarmRoute(target)
         local model = target.yieldModel or target
         local terms = {target.name, target.zone or "", target.where or "", target.event or "", model.name or "", tostring(target.itemID)}
+        if target.unit == "turn-in" then terms[#terms + 1] = target.reason end
         for _, part in ipairs(model.loot or {}) do terms[#terms + 1] = part.name end
         for _, stop in ipairs(route and route.stops or {}) do terms[#terms + 1] = stop.label end
         entry.searchText = table.concat(terms, " "):lower()
@@ -447,6 +449,7 @@ local function makeDetail(frame)
         if selected then showWebGuide(selected.target) end
     end)
     web:SetPoint("TOPRIGHT", -2, -39)
+    window.handin = ns.CreateFarmMapButton(detail, width - 175, 39, 89)
     help(web, "SunderCore route guide", "Copy the website address for this route and its recorded runs.")
     window.route = text(detail, "GameFontHighlight", 0, 66, width)
     local controls = CreateFrame("Frame", nil, detail)

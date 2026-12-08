@@ -324,7 +324,7 @@ local function drawCard()
         if target.vendorCopper ~= nil or target.kind == "vendor" then
             card.progress:SetText(ns.VendorBagText(count, ns.GetVendorPrice(target)))
         else
-            card.progress:SetText(("%s in bags  ·  %d per %s"):format(count or "?", target.quantity, target.unit or "use"))
+            card.progress:SetText(ns.FarmBagProgress(target, count))
         end
     end
     ns.RefreshTrackedRoute()

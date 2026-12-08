@@ -4,6 +4,9 @@ local PREPARATION_DAYS = 14
 -- IDs and amounts are for the Forever client. Quantity is the requirement for
 -- one named quest or recipe, not a suggestion to post that many auctions.
 local faire = {
+    -- https://www.wowhead.com/forever/quest=7890 and https://www.wowhead.com/forever/spell=3337
+    { 2838, "Heavy Stone", 21, unit = "turn-in", "A blacksmith (100) turns 21 Heavy Stone into seven Heavy Grinding Stones. Give Kerri Hicks the finished stones for four Darkmoon tickets while this tier is open.",
+        "Arathi Highlands. Mine Iron Deposits along the southern hills with Mining 125.", zone = "Arathi Highlands", mapID = 1417 },
     -- Level-one turn-in and Barrens drop: https://www.wowhead.com/forever/quest=7899
     -- https://www.foreverdb.app/en/forever/npcs/3415/savannah-huntress
     { 5134, "Small Furry Paw", 5, unit = "turn-in", "Yebb Neblegear takes five paws for a Darkmoon ticket at the first reputation tier.",
@@ -73,6 +76,16 @@ local fishingContest = {
         "Stranglethorn Vale. Fish the open coastal water around Booty Bay before the Sunday contest.", zone = "Stranglethorn Vale", mapID = 1434 },
 }
 local evergreen = {
+    -- https://www.wowhead.com/forever/quest=5421. Forever reports only confirm the fish reward.
+    { 13545, "Shellfish", 5, unit = "turn-in", "At level 25, give Jinar'Zillen five Shellfish for one Bloodbelly Fish. Repeat at the Shadowprey Village dock.",
+        "Desolace. Dive for Shellfish Traps off Shadowprey Village. Open the traps on the seabed.",
+        "Fish in a Bucket", zone = "Desolace", mapID = 1443, faction = "Horde",
+        handin = { name = "Jinar'Zillen", level = 25, mapID = 1443, zone = "Desolace", x = 22.4, y = 73.1 } },
+    -- https://www.wowhead.com/forever/quest=1707 and https://www.wowhead.com/forever/quest=1878
+    { 8483, "Wastewander Water Pouch", 5, unit = "turn-in", "At level 40, give five pouches to Spigot Operator Luglunket in Gadgetzan for a Gadgetzan Water Co. Care Package. The first bounty unlocks repeat deliveries.",
+        "Tanaris. Hunt Wastewander Bandits and Thieves at the camps east of Gadgetzan.",
+        "Water Pouch Bounty", zone = "Tanaris", mapID = 1446,
+        handin = { name = "Spigot Operator Luglunket", level = 40, mapID = 1446, zone = "Tanaris", x = 52.4, y = 28.4 } },
     -- The Whirlwind weapon chain needs eight of each: https://www.wowhead.com/forever/quest=1714
     { 4479, "Burning Charm", 8, unit = "turn-in", "Warriors need eight of each of the three Arathi charms for Essence of the Exile.",
         "Arathi Highlands. Hunt Burning Exiles around 25, 30 at the Circle of West Binding. They also drop Elemental Fire.",
@@ -128,12 +141,29 @@ local evergreen = {
 local function append(rows, items, event, when, days)
     if not when then return end
     for _, item in ipairs(items) do
-        rows[#rows + 1] = {
-            itemID = item[1], name = item[2], quantity = item[3], reason = item[4],
-            where = item[5], event = event or item[6], when = when, days = days,
-            zone = item.zone, mapID = item.mapID, unit = item.unit, yieldModel = item.yieldModel,
-        }
+        if not item.faction or not UnitFactionGroup or item.faction == UnitFactionGroup("player") then
+            rows[#rows + 1] = {
+                itemID = item[1], name = item[2], quantity = item[3], reason = item[4],
+                where = item[5], event = event or item[6], when = when, days = days,
+                zone = item.zone, mapID = item.mapID, unit = item.unit, yieldModel = item.yieldModel, handin = item.handin,
+            }
+        end
     end
+end
+
+function ns.FarmBagProgress(target, count)
+    if target.handin and type(count) == "number" then
+        local level = UnitLevel and UnitLevel("player")
+        if level and level > 0 and level < target.handin.level then
+            return ("%d in bags  ·  turn-in at level %d"):format(count, target.handin.level)
+        end
+        local batches = math.floor(count / target.quantity)
+        if batches > 0 then
+            return ("%d in bags  ·  %d turn-in%s ready"):format(count, batches, batches == 1 and "" or "s")
+        end
+        return ("%d / %d for a turn-in"):format(count, target.quantity)
+    end
+    return ("%s in bags  ·  %d per %s"):format(count or "?", target.quantity, target.unit or "use")
 end
 
 -- Realm holidays use civil dates. This clock never crosses through the

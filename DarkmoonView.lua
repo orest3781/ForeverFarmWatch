@@ -26,16 +26,23 @@ local function nextStep(p,hunt,prize,player)
     if player.voucher then
         return "Give your Free Ticket Voucher to Gelvas for 5 tickets. Your farm target updates when the tickets arrive."
     end
-    if p.locked then return p.locked..". Choose another hunt or plan ahead." end
-    if p.uncertain then return "Check eligibility with Yebb. Your level or Faire reputation is unavailable." end
+    if p.locked then return p.locked..". Choose another farm or plan ahead." end
+    local craft=hunt.craft
+    local npc=craft and craft.npc or "Yebb"
+    if p.uncertain then return "Check eligibility with "..npc..". Your level or Faire reputation is unavailable." end
     if not p.gap then return "Waiting for your ticket balance. Open the Currency tab to check your tickets." end
-    if not p.count then return "Waiting for your carried bag counts." end
+    if not p.toFarm then return "Waiting for your carried bag counts." end
     local remaining=p.gap-p.planBatches*hunt.tickets
-    local nextAction=p.toFarm>0 and ("Collect %d more %s."):format(p.toFarm,hunt.name)
-        or "You have enough drops for these turn-ins."
-    local plan=(" Give Yebb %d in %d turn-in%s."):format(p.planBatches*hunt.batch,p.planBatches,p.planBatches==1 and "" or "s")
+    local steps={}
+    if p.toFarm>0 then steps[#steps+1]=("Collect %d more %s."):format(p.toFarm,hunt.name) end
+    if craft and p.toCraft>0 then
+        steps[#steps+1]=("Have a blacksmith make %d × %s."):format(p.toCraft,craft.name)
+    end
+    local amount=p.planBatches*hunt.batch/(craft and craft.perItem or 1)
+    steps[#steps+1]=("Give %s %d × %s in %d turn-in%s."):format(npc,amount,craft and craft.name or hunt.name,p.planBatches,p.planBatches==1 and "" or "s")
+    local plan=table.concat(steps," ")
     if remaining>0 then plan=plan..(" Plan another source for at least %d more tickets."):format(remaining) end
-    return nextAction..plan
+    return plan
 end
 
 local function refresh()
@@ -57,9 +64,13 @@ local function refresh()
         local low,high=ns.GetFarmMobLevelRange(hunt)
         row.name:SetText(hunt.name)
         local status=progress.locked and (player.level and player.level<hunt.level and (" · turn-in Lv "..hunt.level) or " · tier closed") or ""
-        row.rule:SetText(("%d for %d tickets  ·  %s in bags%s"):format(hunt.batch,hunt.tickets,progress.count or "?",status))
+        if hunt.craft then
+            row.rule:SetText(("%d crafted for %d tickets  ·  %s raw / %s crafted%s"):format(hunt.batch/hunt.craft.perItem,hunt.tickets,progress.count or "?",progress.finished or "?",status))
+        else
+            row.rule:SetText(("%d for %d tickets  ·  %s in bags%s"):format(hunt.batch,hunt.tickets,progress.count or "?",status))
+        end
         row.map:SetDestination(route and {itemID=hunt.itemID,mapID=route.mapID,name=route.name},"Map")
-        row.camp:SetText((low and ("Lv %d–%d  ·  "):format(low,high) or "")..(route and route.name or ""))
+        row.camp:SetText((low and ("Lv %d–%d  ·  "):format(low,high) or (ns.FarmLevelLabel(hunt) or "").."  ·  ")..(route and route.name or ""))
         if db.darkmoonChoice==hunt.itemID then preferred=i end
         -- Prefer an eligible, already-carried batch, then a hunt within the player's level.
         local score=hunt.tickets
@@ -79,12 +90,12 @@ local function refresh()
     if db.darkmoonClaim==prize.id then panel.step:SetText("Prize claimed. Choose another prize or track this one again.") end
     local rule=hunt.cutoff and ("Available below %d Neutral reputation. Batch limits assume 100 reputation per turn-in."):format(hunt.cutoff)
         or "The high-tier repeat quest continues to award tickets after reputation gains end."
-    panel.limit:SetText(("Turn-in level %d. %s"):format(hunt.level,rule))
+    panel.limit:SetText(("%sTurn-in level %d. %s"):format(hunt.craft and hunt.craft.skill..". " or "",hunt.level,rule))
     local tracked=ns.GetTrackedItemID()==hunt.itemID and db.darkmoonHunt==hunt.itemID
     panel.track:SetText(tracked and "Stop prize tracking" or "Track prize farm")
     panel.track:SetEnabled(tracked or (not p.locked and p.gap~=0))
-    local handin,redeem=ns.GetDarkmoonFairMaps(place)
-    panel.handin:SetDestination(handin,"Yebb · turn in")
+    local handin,redeem=ns.GetDarkmoonFairMaps(place,hunt)
+    panel.handin:SetDestination(handin,(hunt.craft and hunt.craft.npc or "Yebb").." · turn in")
     panel.redeem:SetDestination(redeem,"Gelvas · prizes")
 end
 
@@ -141,19 +152,19 @@ local function create()
     back:SetAllPoints()
     back:SetColorTexture(0.20,0.21,0.17)
     panel.bar=bar
-    label(panel,"GameFontNormal",13,126,310,20):SetText("Choose a hunt")
-    label(panel,"GameFontNormal",346,126,312,20):SetText("Farming route")
+    label(panel,"GameFontNormal",13,118,310,20):SetText("Choose a farm")
+    label(panel,"GameFontNormal",346,118,312,20):SetText("Farming route")
     panel.hunts={}
     for i,hunt in ipairs(ns.DarkmoonHunts) do
         local row=CreateFrame("Button",nil,panel)
-        row:SetPoint("TOPLEFT",12,-148-(i-1)*36)
-        row:SetSize(655,35)
+        row:SetPoint("TOPLEFT",12,-139-(i-1)*33)
+        row:SetSize(655,32)
         row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight","ADD")
         row.mark=row:CreateTexture(nil,"BACKGROUND")
         row.mark:SetAllPoints()
         row.mark:SetColorTexture(0.16,0.28,0.22)
         row.name=label(row,"GameFontHighlight",6,1,318,17)
-        row.rule=label(row,"GameFontHighlightSmall",6,18,318,16)
+        row.rule=label(row,"GameFontHighlightSmall",6,16,326,16)
         row.camp=label(row,"GameFontHighlightSmall",334,6,245,28)
         row.map=ns.CreateFarmMapButton(row,592,6,60)
         row:SetScript("OnClick",function()

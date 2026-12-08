@@ -9,7 +9,8 @@ local storage=ns.DarkmoonPrizes[4]
 local plumes=ns.DarkmoonHunts[4]
 for _,hunt in ipairs(ns.DarkmoonHunts) do
     local farm=assert(client.farms[hunt.itemID])
-    assert(ns.GetFarmRoute(farm) and ns.GetFarmTargetNPCIDs(farm) and farm.quantity==hunt.batch)
+    assert(ns.GetFarmRoute(farm) and farm.quantity==hunt.batch)
+    if not hunt.craft then assert(ns.GetFarmTargetNPCIDs(farm)) end
 end
 local function progress() return ns.GetDarkmoonProgress(plumes,storage,ns.GetDarkmoonCharacter()) end
 assert(progress().goalBatches==5 and progress().toFarm==25)
@@ -71,4 +72,20 @@ assert(yebb.mapID==1412 and yebb.y==46.2 and gelvas.mapID==1412 and gelvas.y==44
 assert(select(2,site(2026,12,7,3))~="Active now")
 assert(site(2026,12,14,4)=="Elwynn Forest" and not site(2028,1,1,4))
 assert(ns.GetDarkmoonFairMaps("Elwynn Forest").mapID==1429)
+local stone=ns.DarkmoonHunts[7]
+local raw,finished=12,3
+C_Item.GetItemCount=function(id) return id==2838 and raw or id==3486 and finished or 0 end
+balance,rep,lvl=46,0,37
+db.darkmoonPrize,db.darkmoonHunt=storage.id,2838
+ns.ToggleTracking(client.farms[2838])
+local p=ns.GetDarkmoonTrackedProgress(2838)
+assert(p.batches==0 and p.toFarm==0 and p.toCraft==4 and p.rawNeeded==12)
+assert(ns.GetDarkmoonTrackerText(2838):find("Craft 4",1,true))
+assert(select(2,ns.DarkmoonReserved(2838))==12 and select(2,ns.DarkmoonReserved(3486))==7)
+raw,finished=0,7
+assert(ns.GetDarkmoonTrackedProgress(2838).batches==1 and ns.GetDarkmoonTrackerText(2838):find("Visit Kerri",1,true))
+assert(not ns.DarkmoonReserved(2838))
+rep=1100
+assert(ns.GetDarkmoonTrackedProgress(2838).locked and not ns.DarkmoonReserved(3486))
+assert(ns.GetDarkmoonFairMaps("Elwynn Forest",stone).y==69.9)
 print("Darkmoon farm routes, reputation limits, prize progress, currency, claims and fairground maps passed")

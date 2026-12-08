@@ -23,6 +23,8 @@ ns.DarkmoonHunts = {
     {itemID=5117, name="Vibrant Plume", batch=5, tickets=12, level=30, cutoff=2500},
     {itemID=19933, name="Glowing Scorpid Blood", batch=10, tickets=20, level=40},
     {itemID=11404, name="Evil Bat Eye", batch=10, tickets=20, level=40},
+    {itemID=2838, name="Heavy Stone", batch=21, tickets=4, level=10, cutoff=1100,
+        craft={itemID=3486, name="Heavy Grinding Stone", perItem=3, npc="Kerri", skill="Blacksmithing 100"}},
 }
 
 local function number(value)
@@ -71,22 +73,36 @@ end
 function ns.GetDarkmoonProgress(hunt, prize, player)
     local count=bagCount(hunt.itemID)
     local p={count=count}
+    local craft=hunt.craft
+    if craft then p.finished=bagCount(craft.itemID) end
     if player.level and player.level<hunt.level then
         p.locked="Turn-in requires level "..hunt.level
     elseif hunt.cutoff and player.standing and player.standing>=hunt.cutoff then
         p.locked="Reputation cutoff reached"
     end
     if hunt.cutoff and player.standing then
-        -- Standard animal-part quests give 100 rep. Bonuses can close a tier earlier.
+        -- Standard turn-ins give 100 rep. Bonuses can close a tier earlier.
         p.limit=math.max(0,math.ceil((hunt.cutoff-player.standing)/100))
     end
     p.uncertain=not player.level or (hunt.cutoff and not player.standing)
     if player.tickets then p.gap=math.max(0,prize.cost-player.tickets) end
-    if count then p.batches=math.floor(count/hunt.batch) end
+    if craft then
+        if p.finished then p.batches=math.floor(p.finished/(hunt.batch/craft.perItem)) end
+    elseif count then
+        p.batches=math.floor(count/hunt.batch)
+    end
     if p.gap then
         p.goalBatches=math.ceil(p.gap/hunt.tickets)
         p.planBatches=math.min(p.goalBatches,p.limit or p.goalBatches)
-        if count then p.toFarm=math.max(0,p.planBatches*hunt.batch-count) end
+        if craft then
+            if p.finished then
+                p.toCraft=math.max(0,p.planBatches*(hunt.batch/craft.perItem)-p.finished)
+                p.rawNeeded=p.toCraft*craft.perItem
+            end
+        else
+            p.rawNeeded=p.planBatches*hunt.batch
+        end
+        if count and p.rawNeeded then p.toFarm=math.max(0,p.rawNeeded-count) end
     end
     return p
 end
@@ -96,18 +112,21 @@ local fairgrounds={
     Mulgore={1412,38.4,46.2,38.2,44.7},
     ["Elwynn Forest"]={1429,40.2,69.5,41.5,68.9},
 }
-function ns.GetDarkmoonFairMaps(place)
+local kerriSites={Mulgore={38.6,46.4}, ["Elwynn Forest"]={40.4,69.9}}
+function ns.GetDarkmoonFairMaps(place, hunt)
     local site=fairgrounds[place]
     if site then
-        return ns.FarmMapLocation("Yebb Neblegear",site[1],site[2],site[3],place),
+        local kerri=hunt and hunt.craft and kerriSites[place]
+        return ns.FarmMapLocation(kerri and "Kerri Hicks" or "Yebb Neblegear",site[1],kerri and kerri[1] or site[2],kerri and kerri[2] or site[3],place),
             ns.FarmMapLocation("Gelvas Grimegate",site[1],site[4],site[5],place)
     end
 end
 
-function ns.GetDarkmoonTrackedProgress(id)
-    if not id or ns.GetCharacterSettings().darkmoonHunt ~= id or ns.GetTrackedItemID() ~= id then return end
+function ns.GetDarkmoonTrackedProgress(id, includeFinished)
+    local tracked=ns.GetCharacterSettings().darkmoonHunt
+    if not id or not tracked or (id~=tracked and not includeFinished) or ns.GetTrackedItemID()~=tracked then return end
     for _, hunt in ipairs(ns.DarkmoonHunts) do
-        if hunt.itemID==id then
+        if hunt.itemID==tracked and (id==tracked or hunt.craft and id==hunt.craft.itemID) then
             local prize=ns.GetDarkmoonPrize()
             local player=ns.GetDarkmoonCharacter()
             return ns.GetDarkmoonProgress(hunt,prize,player),hunt,prize,player
@@ -123,17 +142,25 @@ function ns.GetDarkmoonTrackerText(id)
     end
     if player.voucher then return "Visit Gelvas · voucher pays 5 tickets" end
     if p.locked then return p.locked end
-    if p.uncertain then return "Check turn-in eligibility at Yebb" end
-    if not p.count or not p.gap then return "Waiting for bags or ticket balance" end
-    if p.toFarm==0 then return ("Visit Yebb · %d turn-ins"):format(p.planBatches) end
+    local npc=hunt.craft and hunt.craft.npc or "Yebb"
+    if p.uncertain then return "Check turn-in eligibility at "..npc end
+    if not p.toFarm then return "Waiting for bags or ticket balance" end
+    if p.toFarm==0 then
+        if hunt.craft and p.toCraft>0 then return ("Craft %d × %s"):format(p.toCraft,hunt.craft.name) end
+        return ("Visit %s · %d turn-in%s"):format(npc,p.planBatches,p.planBatches==1 and "" or "s")
+    end
     return ("%d/%d tickets · farm %d more"):format(player.tickets,prize.cost,p.toFarm)
 end
 
 function ns.DarkmoonReserved(id)
-    local p,hunt,prize=ns.GetDarkmoonTrackedProgress(id)
+    local p,hunt,prize=ns.GetDarkmoonTrackedProgress(id,true)
     if not p or p.locked or p.gap==0 then return end
-    local need=p.planBatches and p.planBatches*hunt.batch or p.count
-    return prize.name,need,p.count
+    if id==hunt.itemID then
+        if p.rawNeeded==0 then return end
+        return prize.name,p.rawNeeded or p.count,p.count
+    elseif hunt.craft and hunt.craft.itemID==id then
+        return prize.name,p.planBatches and p.planBatches*hunt.batch/hunt.craft.perItem or p.finished,p.finished
+    end
 end
 
 local claims=CreateFrame("Frame")

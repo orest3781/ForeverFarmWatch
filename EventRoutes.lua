@@ -5,6 +5,36 @@ local function stop(x, y, label)
     return { x = x, y = y, label = label }
 end
 
+-- Polestar_QuestDB spawn clusters for Iron Deposit 1735, Shellfish Trap 176582 and Wastewander Thief/Bandit 5616/5618.
+routes[2838] = {
+    id = "southern-arathi-iron", mapID = 1417, name = "Southern Arathi iron deposits", loop = true,
+    stops = {
+        stop(51.7, 76.7, "Check the western iron outcrop"),
+        stop(54.3, 79.4, "Mine along the southern ridge"),
+        stop(57.9, 71.2, "Check the northeastern deposits"),
+        stop(54.9, 71.5, "Follow the hillside back west"),
+    },
+}
+routes[13545] = {
+    id = "shadowprey-shellfish-traps", mapID = 1443, name = "Shadowprey shellfish traps", loop = true,
+    stops = {
+        stop(20.3, 74.3, "Dive for traps west of the dock"),
+        stop(18.8, 76.5, "Check the western seabed"),
+        stop(18.9, 81.8, "Open traps to the south"),
+        stop(20.8, 80.4, "Sweep back toward the dock"),
+    },
+}
+routes[8483] = {
+    id = "tanaris-wastewander-camps", mapID = 1446, name = "Eastern Wastewander camps", loop = true,
+    npcIDs = { 5616, 5618 },
+    stops = {
+        stop(63.9, 29.3, "Hunt Wastewander Thieves and Bandits"),
+        stop(63.2, 30.8, "Sweep the central tents"),
+        stop(63.4, 33.1, "Check the southern camp"),
+        stop(65.2, 33.1, "Hunt the eastern group"),
+    },
+}
+
 -- Savannah Huntress spawns: https://www.foreverdb.app/en/forever/npcs/3415/savannah-huntress
 routes[5134] = {
     id = "savannah-huntresses-near-the-crossroads", mapID = 1413, name = "Savannah Huntresses near the Crossroads", loop = true,

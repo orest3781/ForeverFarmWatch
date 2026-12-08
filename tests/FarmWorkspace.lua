@@ -515,4 +515,18 @@ recorded=nil
 faire.track.scripts.OnClick()
 assert(tracked==11407 and ns.GetCharacterSettings().darkmoonHunt==11407)
 assert(faire.handin.destination.name=="Yebb Neblegear" and faire.redeem.destination.name=="Gelvas Grimegate")
+faire.hunts[7].scripts.OnClick()
+assert(faire.handin.destination.name=="Kerri Hicks" and faire.handin.destination.x==38.6)
+assert(faire.step.text:find("63 more Heavy Stone",1,true) and faire.step.text:find("21 × Heavy Grinding Stone",1,true))
+UnitFactionGroup=function() return "Horde" end
+C_Item.GetItemCount=function(id) return id==13545 and 12 or 0 end
+ns.OpenFarmWatchItem(13545)
+assert(catalog.handin.destination.name=="Jinar'Zillen" and catalog.bagCount.text:find("2 turn-ins ready",1,true))
+ns.OpenFarmWatchItem(8483)
+assert(catalog.handin.destination.x==52.4 and catalog.reason.text:find("Care Package",1,true))
+assert(catalog.bagCount.text:find("turn-in at level 40",1,true))
+ns.OpenFarmWatchItem(3182)
+assert(not catalog.handin:IsShown())
+UnitFactionGroup=function() return "Alliance" end
+for _,farm in ipairs(ns.GetFarmCatalog()) do assert(farm.itemID~=13545) end
 print("Farm workspace passed")
