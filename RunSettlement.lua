@@ -572,6 +572,7 @@ end
 
 function ns.BuildFarmRunSettlements(reports, events, meta, postingCosts, mailEvents)
     local runs, lots, checkpoints = inventory(reports)
+    local mailSources = {}
     local steps = timeline(events, lots, postingCosts or {}, mailEvents, meta.owners, checkpoints)
     for _, action in ipairs(steps) do
         local event = action.event
@@ -589,6 +590,13 @@ function ns.BuildFarmRunSettlements(reports, events, meta, postingCosts, mailEve
                     sender.applied = true
                 end
                 sendMail(action, lots)
+                local sources = {}
+                for _, part in ipairs(action.cargo) do
+                    if part.row then
+                        sources[#sources+1] = {run=part.row.run, count=part.count, uncertain=part.uncertain}
+                    end
+                end
+                mailSources[mail.key] = sources
             end
         elseif action.release then
             for _, held in ipairs(action.release) do changeStock(held.lot, action.at, held.count) end
@@ -659,7 +667,7 @@ function ns.BuildFarmRunSettlements(reports, events, meta, postingCosts, mailEve
         end
         table.sort(run.items, function(a, b) return a.itemID < b.itemID end)
     end
-    return { byRunID = runs, meta = meta, ledgerAvailable = meta.available, ledgerComplete = meta.complete }
+    return { byRunID = runs, mailSources = mailSources, meta = meta, ledgerAvailable = meta.available, ledgerComplete = meta.complete }
 end
 
 function ns.GetFarmRunSettlements(context)

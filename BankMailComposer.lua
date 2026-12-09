@@ -2,6 +2,7 @@ local _, ns = ...
 local frame = CreateFrame("Frame")
 local open, visit, draft, sendHooked = false, 0, nil, false
 local subject = "Farm Watch auction stock"
+local prepared
 local function say(message) print("|cffd6b675Farm Watch|r · " .. message) end
 local function visible(f) return f and f:IsVisible() end
 
@@ -81,6 +82,13 @@ local function stop(message)
     if message then say(message) end
 end
 
+function ns.GetPreparedFarmMailPreview()
+    if not prepared or not open then return end
+    local form = composer()
+    if form and visible(form.frame) and form.to:GetText() == prepared.to and form.title:GetText() == subject
+        and attachments(prepared.queue, #prepared.queue) == "ready" then return prepared end
+end
+
 local function step(d)
     if draft ~= d then return end
     if d.waiting and C_Mail and C_Mail.IsCommandPending and C_Mail.IsCommandPending() and GetTime() < d.deadline then
@@ -100,7 +108,9 @@ local function step(d)
     d.waiting = false
     local item = d.queue[d.attached+1]
     if not item then
-        return stop(("%d %s prepared for %s. Review the letter and click Send."):format(
+        prepared = d
+        if ns.OnFarmMailReviewChanged then ns.OnFarmMailReviewChanged() end
+        return stop(("%d %s prepared for %s. See Bank mail → Draft preview for reasons. Review the letter and click Send."):format(
             d.attached, d.attached == 1 and "stack" or "stacks", d.to))
     end
     local id, link, count, locked = ns.ReadFarmSellBagSlot(item.bag, item.slot)
@@ -146,7 +156,7 @@ local function prepare(token, manual, attempt)
         if manual then say("Start with an empty letter to prepare a bank draft.") end
         return
     end
-    local queue, why, pending = ns.PlanBankDraft(options.minimum)
+    local queue, why, pending, review = ns.PlanBankDraft(options.minimum, true)
     if pending and attempt < 5 then retry(); return end
     if #queue == 0 then
         if manual or why then say(why or ("No available stacks meet the %d%% sale-rate minimum."):format(options.minimum)) end
@@ -166,7 +176,7 @@ local function prepare(token, manual, attempt)
     form.to:SetText(options.name)
     form.title:SetText(subject)
     if manual then ns.HideFarmWorkspace() end
-    draft = {to=options.name, frame=form.frame, queue=queue, attached=0}
+    draft = {to=options.name, frame=form.frame, queue=queue, review=review, minimum=options.minimum, attached=0}
     step(draft)
 end
 
@@ -184,12 +194,12 @@ frame:RegisterEvent("MAIL_SEND_SUCCESS")
 frame:RegisterEvent("MAIL_FAILED")
 frame:SetScript("OnEvent", function(_, event)
     if not sendHooked and (event == "PLAYER_LOGIN" or event == "MAIL_SHOW") and type(SendMail) == "function" then
-        hooksecurefunc("SendMail", function() visit, draft = visit+1, nil end)
+        hooksecurefunc("SendMail", function() visit, draft, prepared = visit+1, nil, nil end)
         sendHooked = true
     end
     if event == "PLAYER_LOGIN" then return end
     if event == "MAIL_SHOW" and open then return end
-    visit, draft = visit+1, nil
+    visit, draft, prepared = visit+1, nil, nil
     if event == "MAIL_SHOW" then
         open = true
         local token = visit

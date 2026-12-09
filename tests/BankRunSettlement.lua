@@ -106,4 +106,28 @@ end
 owners = { A = source({run(1, 100, 15)}), Bank = source({}, {event("sale", 300, "auction", 18, 180)}) }
 a = ns.BuildBankRunSettlements("A", owners, transfers).byRunID[1]
 assert(not a.net and a.bankProvisionalAuctionCopper == 150 and a.bankProvisionalUnits == 15 and not a.custodyUncertain)
+
+-- A link follows the actual send allocation, including owner-local run IDs.
+assert(loadfile("MailReview.lua"))("ForeverFarmWatch",ns)
+local origin, collision = run(1,100,4), run(1,400,4)
+local cases = {A=source({origin}),Bank=source({collision})}
+local account = {characters={A={runs={origin}},Bank={runs={collision}}}}
+local letter = mail("tested", "A", "Bank", 200, 300, 4, 0)
+local attachment = {units=4,transfers={letter}}
+local result = ns.BuildBankRunSettlements("Bank",cases,{letter})
+local report,label,owner = ns.GetFarmAttachmentReceipt(attachment,result,account)
+assert(report==origin and owner=="A" and label=="Open run payout")
+letter.quantity, letter.sendStockBefore, attachment.units = 2, nil, 2
+result = ns.BuildBankRunSettlements("Bank",cases,{letter})
+report,label = ns.GetFarmAttachmentReceipt(attachment,result,account)
+assert(not report and label=="Source uncertain")
+report,label = ns.GetFarmAttachmentReceipt({units=1,transfers={{key="unknown"}}},result,account)
+assert(not report and label=="No matched run")
+local sibling=run(2,130,2)
+sibling.startingStock["i:123"]=4
+cases.A=source({origin,sibling})
+letter.sendStockBefore=6
+result=ns.BuildBankRunSettlements("Bank",cases,{letter})
+report,label=ns.GetFarmAttachmentReceipt(attachment,result,account)
+assert(not report and label=="Source uncertain", "A partial send from two runs cannot identify the farm")
 print("Bank run settlement passed")

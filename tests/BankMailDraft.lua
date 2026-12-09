@@ -74,7 +74,7 @@ function ns.GetFarmSellerAccounting(key)
     local e={itemID=4,kind="auction",quantity=100,time=GetServerTime()}
     return key=="bank" and {e} or {}, {complete=true}
 end
-for _,name in ipairs({"BankMail","WhatSells","BankMailDraft","BankMailComposer"}) do
+for _,name in ipairs({"BankMail","WhatSells","BankMailDraft","BankMailComposer","MailReview"}) do
     assert(loadfile(name..".lua"))("ForeverFarmWatch",ns)
 end
 local function reset()
@@ -102,6 +102,17 @@ fire("MAIL_SHOW"); fire("MAIL_SHOW"); flush()
 assert(#outbox==2 and outbox[1].stackCount==8 and outbox[2].itemID==2)
 assert(bags[1].stackCount==4 and bags[4] and bags[5] and SendMailNameEditBox.text=="Bank Oak")
 assert(#ns.GetBankMailTransfers()==0)
+local prepared=assert(ns.GetPreparedFarmMailPreview())
+assert(prepared.minimum==75 and #prepared.review==5 and prepared.review[1].basis=="TSM region")
+local reasons={}
+for _,r in ipairs(prepared.review) do reasons[r.itemID..":"..r.count]=r end
+assert(reasons["1:4"].reason:find("Reserved for",1,true))
+assert(reasons["2:2"].action=="Send" and reasons["2:2"].rate==0.75)
+assert(reasons["3:2"].reason=="Below 75%" and reasons["4:50"].reason=="Early history")
+assert(ns.GetFarmMailShortcut()=="Letter prepared for Bank Oak")
+outbox[1].stackCount=7
+assert(not ns.GetPreparedFarmMailPreview())
+outbox[1].stackCount=8
 hooks.SendMail("Bank Oak",SendMailSubjectEditBox.text,"") -- simulate the user's own Send click
 outbox={}
 fire("MAIL_SEND_SUCCESS"); flush()
@@ -152,9 +163,13 @@ reset(); db.craftPin=nil; bags={}
 for i=1,15 do bags[i]=stack(1,i) end
 local list=ns.PlanBankDraft(90)
 assert(#list==12 and list[1].count==15 and list[12].count==4)
+local q,_,_,rows=ns.PlanBankDraft(90,true)
+assert(#q==12 and #rows==15 and rows[13].action=="Next letter")
 ns.DarkmoonReserved=function(id) if id==1 then return "Lesser Darkmoon Prize", 110, 120 end end
 list=ns.PlanBankDraft(90)
 assert(#list==1 and list[1].count==10)
+q,_,_,rows=ns.PlanBankDraft(90,true)
+assert(#q==1 and rows[1].action=="Send" and rows[2].reason=="Reserved for Lesser Darkmoon Prize")
 ns.DarkmoonReserved=function() return "Unknown ticket balance" end
 assert(#ns.PlanBankDraft(90)==0)
 print("Bank drafts, sale filters, two mailbox composers and manual-send attribution passed")

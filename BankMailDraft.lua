@@ -65,7 +65,7 @@ local function largerStack(a, b)
     return a.slot < b.slot
 end
 
-function ns.PlanBankDraft(minimum)
+function ns.PlanBankDraft(minimum, explain, history)
     local pin = ns.GetCharacterSettings().craftPin
     local reserve = {}
     if pin then
@@ -73,11 +73,14 @@ function ns.PlanBankDraft(minimum)
         if not craft then return {}, "Open your profession window to check the materials reserved for " .. pin.name .. "." end
         reserve = craft.bagReserve
     end
-    local history = ns.ReadFarmSellHistory(GetServerTime())
+    history = history or ns.ReadFarmSellHistory(GetServerTime())
     local stacks, queue = {}, {}
-    local ranked, pending = ns.GetFarmSellRanking("bags", history, {}, stacks)
+    local review = explain and {} or nil
+    local ranked, pending = ns.GetFarmSellRanking("bags", history, {}, stacks, review)
+    local limit = ATTACHMENTS_MAX_SEND or 12
     for _, row in ipairs(ranked) do
-        if row.group == 1 and row.rate >= minimum / 100 then
+        local eligible = row.group == 1 and row.rate >= minimum / 100
+        if eligible or review then
             local items = stacks[row.itemID] or {}
             table.sort(items, largerStack)
             local prize, forPrize
@@ -85,13 +88,39 @@ function ns.PlanBankDraft(minimum)
             local spare = -(reserve[row.itemID] or 0) - (forPrize or (prize and math.huge) or 0)
             for _, item in ipairs(items) do spare = spare + item.count end
             for _, item in ipairs(items) do
-                if item.count <= spare then
+                local action, reason = "Keep", nil
+                if item.count > spare and ((reserve[row.itemID] or 0) > 0 or prize) then
+                    local craftName = (reserve[row.itemID] or 0) > 0 and pin and pin.name
+                    reason = "Reserved for " .. (craftName and prize and (craftName .. " + " .. prize) or craftName or prize)
+                elseif not eligible then
+                    reason = row.group == 1 and ("Below %d%%"):format(minimum) or row.basis
+                elseif #queue == limit then
+                    action, reason = "Next letter", "Letter full"
+                    spare = spare - item.count
+                else
                     spare = spare - item.count
                     queue[#queue+1] = item
-                    if #queue == (ATTACHMENTS_MAX_SEND or 12) then return queue end
+                    action, reason = "Send", "Meets minimum"
+                    if not review and #queue == limit then return queue end
+                end
+                if review then
+                    review[#review+1] = {itemID=row.itemID, name=row.name, count=item.count, action=action,
+                        reason=reason, rate=row.rate, basis=row.basis}
                 end
             end
         end
     end
-    return queue, nil, next(pending) ~= nil
+    if review then
+        local order = {Send=1, ["Next letter"]=2, Keep=3}
+        table.sort(review, function(a,b)
+            local x,y = order[a.action or "Keep"],order[b.action or "Keep"]
+            if x ~= y then return x < y end
+            if a.rate ~= b.rate then return (a.rate or -1) > (b.rate or -1) end
+            local an,bn = a.name or "", b.name or ""
+            if an ~= bn then return an < bn end
+            if a.reason ~= b.reason then return (a.reason or "") < (b.reason or "") end
+            return (a.count or 0) > (b.count or 0)
+        end)
+    end
+    return queue, nil, #queue < limit and next(pending) ~= nil, review, pending
 end

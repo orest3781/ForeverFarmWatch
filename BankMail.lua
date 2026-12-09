@@ -4,6 +4,7 @@ local hooks, open, outgoing, inbox, requests, bagCounts = {}, false, nil, {}, {}
 local groups, inboxComplete = {}, false
 local sendHoldUntil = 0
 local requestSequence = 0
+local visit, visibleParcels = nil, {}
 local readBags, composeBaseline
 local DAY, SLOP = 86400, 5
 
@@ -150,6 +151,7 @@ local function sent()
     db.sequence = db.sequence + 1
     p.id = db.sequence
     db.parcels[p.id] = p
+    if ns.OnFarmMailReviewChanged then ns.OnFarmMailReviewChanged() end
     if ns.OnFarmBankMailChanged then ns.OnFarmBankMailChanged() end
 end
 
@@ -159,11 +161,55 @@ local function left(part)
     return n
 end
 
-local function recordTake(part, quantity, owner, before)
+local function recordTake(part, quantity, owner, before, returned)
     local db = mailbook()
     db.takeSequence = (db.takeSequence or 0) + 1
     part.takes[#part.takes + 1] = { quantity = quantity, at = now(), owner = owner, stockBefore = before, seq = db.takeSequence }
+    if visit then
+        local field = returned and "returned" or "collected"
+        visit[field] = visit[field] + quantity
+    end
 end
+
+function ns.GetFarmMailVisit()
+    if visit then return visit end
+    local book = mailbook()
+    local owner = ns.GetBankSellerIdentity()
+    return book and book.lastVisits and book.lastVisits[owner]
+end
+
+local function observeVisit(current, owner)
+    if not visit or not owner then return end
+    local matches, visible = {}, {}
+    local readable = true
+    for _, letter in pairs(current) do
+        if not letter.manifest then
+            readable = false -- An unread attachment could be another copy of an apparent match.
+        elseif letter.parcel then
+            local id = letter.parcel.id
+            matches[id] = (matches[id] or 0) + 1
+        elseif letter.members then
+            for _, p in ipairs(letter.members) do matches[p.id] = (matches[p.id] or 0) + 2 end
+        end
+    end
+    local changed = false
+    for _, letter in pairs(current) do
+        local p = letter.parcel
+        if readable and p and matches[p.id] == 1 then
+            visible[p.id] = true
+            if not visit.seen[p.id] then
+                visit.seen[p.id], visit.matched = true, visit.matched + 1
+                p.lastSeenAt, p.lastSeenBy, p.seenReturned = now(), owner, letter.returned
+            end
+            if not visibleParcels[p.id] then changed = true end
+        end
+    end
+    for id in pairs(visibleParcels) do if not visible[id] then changed = true end end
+    visibleParcels = visible
+    return changed
+end
+
+function ns.IsFarmLetterVisible(id) return visibleParcels[id] == true end
 
 function ns.GetBankMailTransfers()
     local result = {}
@@ -429,9 +475,12 @@ local function settleGroups(current, complete, bags, owner)
                     -- Delayed attribution uses the last observed collection.
                     -- This excludes sales before the batch was corroborated.
                     for i, p in ipairs(group.members) do
+                        if visit and not visit.seen[p.id] then
+                            visit.seen[p.id], visit.matched = true, visit.matched + 1
+                        end
                         if not group.returned then p.confirmedTo = owner end
                         for k, n in pairs(group.items) do
-                            recordTake(p.items[k], n, owner, group.before[k] + n * (i - 1))
+                            recordTake(p.items[k], n, owner, group.before[k] + n * (i - 1), group.returned)
                         end
                     end
                     changed, groups[key] = true, nil
@@ -491,7 +540,7 @@ local function refresh(success)
                     local amount = math.min(left(part), delta - already)
                     if amount > 0 then
                         if not req.letter.returned then p.confirmedTo = owner end
-                        recordTake(part, amount, owner, bagGain and bagGain == delta and baseline + already or nil)
+                        recordTake(part, amount, owner, bagGain and bagGain == delta and baseline + already or nil, req.letter.returned)
                         changed = true
                     end
                     req.taken[k] = delta
@@ -503,8 +552,10 @@ local function refresh(success)
     end
     -- A partial claim changes the remaining manifest. Rebind before the next
     -- attachment click even when no additional MAIL_INBOX_UPDATE follows.
-    if changed then current = readInbox() end
+    if changed then current, complete = readInbox() end
     inbox, inboxComplete, bagCounts = current, complete, bags
+    local sightingChanged = observeVisit(complete and current or {}, owner)
+    if (changed or sightingChanged) and ns.OnFarmMailReviewChanged then ns.OnFarmMailReviewChanged() end
     if changed and ns.OnFarmBankMailChanged then ns.OnFarmBankMailChanged() end
 end
 
@@ -531,14 +582,32 @@ for _, event in ipairs({ "PLAYER_LOGIN", "MAIL_SHOW", "MAIL_CLOSED", "MAIL_SEND_
 frame:SetScript("OnEvent", function(_, event)
     if event == "PLAYER_LOGIN" then install()
     elseif event == "MAIL_SHOW" then
+        if open then refresh() return end
         open = true
+        visit, visibleParcels = {seen={}, matched=0, collected=0, returned=0, owner=ns.GetBankSellerIdentity()}, {}
         composeBaseline = readBags()
         install()
         refresh()
+        if ns.OnFarmMailReviewChanged then ns.OnFarmMailReviewChanged() end
     elseif event == "MAIL_SEND_SUCCESS" then sent()
     elseif event == "MAIL_CLOSED" then
         composeBaseline = nil
         open, inbox, requests, groups, inboxComplete, bagCounts = false, {}, {}, {}, false, nil
+        visibleParcels = {}
+        if visit and not visit.closed then
+            visit.closed = true
+            local book = mailbook()
+            if book and visit.owner then
+                book.lastVisits = book.lastVisits or {}
+                book.lastVisits[visit.owner] = {closed=true, matched=visit.matched, collected=visit.collected,
+                    returned=visit.returned, at=now()}
+            end
+            if visit.collected + visit.returned + visit.matched > 0 or (ns.GetFarmMailLetters and #ns.GetFarmMailLetters(true)>0) then
+                print(("Farm Watch · Mailbox visit · Letters matched: %d · Units collected: %d · Returned: %d"):format(
+                    visit.matched, visit.collected, visit.returned))
+            end
+            if ns.OnFarmMailReviewChanged then ns.OnFarmMailReviewChanged() end
+        end
     elseif event == "MAIL_FAILED" then
         outgoing, requests, groups = nil, {}, {}
     elseif event == "MAIL_SUCCESS" then refresh(true)

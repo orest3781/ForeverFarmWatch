@@ -39,7 +39,7 @@ local function public(value)
     return value
 end
 
-function ns.ReadFarmSellBagSlot(bag, slot)
+function ns.ReadFarmSellBagSlot(bag, slot, skipped)
     local info = public(C_Container.GetContainerItemInfo(bag, slot))
     local id = info and public(info.itemID)
     if not id then return end
@@ -48,27 +48,36 @@ function ns.ReadFarmSellBagSlot(bag, slot)
         and not ctx.damaged and ctx.auctionable ~= false then
         return id, public(info.hyperlink), public(info.stackCount), public(info.isLocked)
     end
+    if skipped then
+        local link = public(info.hyperlink)
+        skipped[#skipped+1] = {itemID=id, name=link and link:match("%[(.-)%]"), count=public(info.stackCount),
+            reason=ctx.quest and "Quest item" or ctx.bound and "Bound item" or ctx.damaged and "Damaged item"
+                or ctx.auctionable == false and "Cannot auction" or "Eligibility unverified"}
+    end
 end
 
-local function bagCandidates(add, stacks)
+local function bagCandidates(add, stacks, skipped)
     local bags = C_Container
     if not (bags and bags.GetContainerNumSlots and bags.GetContainerItemInfo) then return end
     local last = Enum and Enum.BagIndex and Enum.BagIndex.ReagentBag or NUM_BAG_SLOTS or 4
     for bag = 0, last do
         for slot = 1, public(bags.GetContainerNumSlots(bag)) or 0 do
-            local id, link, count, locked = ns.ReadFarmSellBagSlot(bag, slot)
+            local id, link, count, locked = ns.ReadFarmSellBagSlot(bag, slot, skipped)
             if id then
                 add(id, link and link:match("%[(.-)%]"))
                 if stacks and locked == false and link and type(count) == "number" and count > 0 then
                     stacks[id] = stacks[id] or {}
                     table.insert(stacks[id], {id=id, link=link, bag=bag, slot=slot, count=count})
+                elseif skipped then
+                    skipped[#skipped+1] = {itemID=id, name=link and link:match("%[(.-)%]"), count=count,
+                        reason=locked and "Stack locked" or "Stack data pending"}
                 end
             end
         end
     end
 end
 
-local function candidates(scope, history, stacks)
+local function candidates(scope, history, stacks, skipped)
     local names = {}
     local function add(id, name)
         if type(id) == "number" and id > 0 then names[id] = names[id] or name or false end
@@ -76,7 +85,7 @@ local function candidates(scope, history, stacks)
     if scope == "history" then
         for id in pairs(history) do add(id) end
     elseif scope == "bags" then
-        bagCandidates(add, stacks)
+        bagCandidates(add, stacks, skipped)
     elseif scope == "farms" then
         for _, target in ipairs(ns.GetFarmCatalog()) do
             if not target.yieldFarm then add(target.itemID, target.name) end
@@ -126,10 +135,10 @@ local function compare(a, b)
     return a.itemID < b.itemID
 end
 
-function ns.GetFarmSellRanking(scope, history, regions, stacks)
+function ns.GetFarmSellRanking(scope, history, regions, stacks, skipped)
     local rows, pending = {}, {}
     local info = C_Item and C_Item.GetItemInfo or GetItemInfo
-    for id, fallback in pairs(candidates(scope, history, stacks)) do
+    for id, fallback in pairs(candidates(scope, history, stacks, skipped)) do
         local name, bind, quality
         if info then
             local itemName, _, q, _, _, _, _, _, _, _, _, _, _, binding = info(id)
@@ -142,6 +151,11 @@ function ns.GetFarmSellRanking(scope, history, regions, stacks)
             local row = {itemID=id, name=name or fallback or "Loading item name…", personal=history[id]}
             saleEvidence(row, row.personal, regions)
             rows[#rows+1] = row
+        elseif skipped then
+            for _, stack in ipairs(stacks[id] or {}) do
+                skipped[#skipped+1] = {itemID=id, name=name or fallback, count=stack.count,
+                    reason=not name and "Item data pending" or "Cannot auction"}
+            end
         end
     end
     table.sort(rows, compare)

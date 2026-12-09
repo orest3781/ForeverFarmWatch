@@ -48,6 +48,7 @@ C_Container = {
 local function login(owner)
     character = owner
     assert(loadfile("BankMail.lua"))("ForeverFarmWatch", ns)
+    assert(loadfile("MailReview.lua"))("ForeverFarmWatch", ns)
     fire("PLAYER_LOGIN")
     fire("MAIL_SHOW")
 end
@@ -86,12 +87,22 @@ local sent = clock
 clock = clock + 3
 letters, bags = {letter("route", {item(7, 4), item(7, 2), item(55, 1, ":84")}, sent)}, {item(7, 3)}
 login(bank)
+local review = ns.GetFarmMailLetters(true)
+assert(#review==1 and review[1].status=="Seen in inbox" and review[1].remaining==7 and #review[1].items==2)
+assert(ns.GetFarmMailVisit().matched==1 and ns.GetFarmMailVisit().collected==0)
+fire("MAIL_INBOX_UPDATE")
+assert(ns.GetFarmMailVisit().matched==1)
 hooks.TakeInboxItem(1, 1)
 fire("MAIL_SUCCESS")
 assert(quantity(7, true) == 0)
 letters[1].items[1], bags[1].count = nil, 7
 fire("BAG_UPDATE_DELAYED")
 assert(quantity(7, true) == 4 and quantity(55, true) == 0)
+review = ns.GetFarmMailLetters(true)
+assert(#review==1 and review[1].collected==4 and review[1].remaining==3 and ns.GetFarmMailVisit().collected==4)
+fire("MAIL_CLOSED")
+assert(ns.GetFarmMailLetters(true)[1].status=="Pickup unverified" and ns.GetFarmMailLetters(true)[1].lastSeenAt)
+assert(account.mail.lastVisits[bank].matched==1 and account.mail.lastVisits[bank].collected==4)
 for _, row in ipairs(ns.GetBankMailTransfers()) do
     if row.receivedAt then assert(row.stockBefore == 3 and row.receiveOwner == bank) end
 end
@@ -104,6 +115,8 @@ letters = {}
 bags[1].count, bags[2] = 9, item(55, 1, ":84")
 fire("MAIL_INBOX_UPDATE")
 assert(quantity(7, true) == 6 and quantity(55, true) == 1)
+assert(#ns.GetFarmMailLetters(true)==0 and ns.GetFarmMailLetters(false)[1].status=="Collected")
+assert(ns.GetFarmMailVisit().collected==3)
 
 -- A closed mailbox can still receive its outstanding send acknowledgement.
 login(farmer)
@@ -114,10 +127,12 @@ fire("MAIL_SEND_SUCCESS")
 assert(quantity(9, false) == 8)
 letters, bags = {letter("Returned: returned", {item(9, 8)}, clock, true)}, {}
 fire("MAIL_SHOW")
+assert(ns.GetFarmMailLetters(true)[1].status=="Return in inbox")
 hooks.AutoLootMailItem(1)
 letters, bags = {}, {item(9, 8)}
 fire("MAIL_INBOX_UPDATE")
 assert(quantity(9, true, farmer) == 8)
+assert(ns.GetFarmMailLetters(false)[1].status=="Returned" and ns.GetFarmMailVisit().returned==8)
 
 -- Two letters share both header and expiry. The first can be identified
 -- even though a partial pickup makes its remainder identical to its neighbor.
@@ -148,6 +163,7 @@ clock = clock + 2
 bags = {item(301, 3)}
 for i = 1, 3 do letters[i] = letter("bulk", {item(301, 5)}, sent) end
 login(bank)
+assert(ns.GetFarmMailVisit().matched==0)
 for i = 1, 3 do
     hooks.AutoLootMailItem(1)
     table.remove(letters, 1)
@@ -156,6 +172,7 @@ for i = 1, 3 do
     if i < 3 then assert(quantity(301, true) == 0) end
 end
 assert(quantity(301, true) == 15 and quantity(301, false) == 0)
+assert(ns.GetFarmMailVisit().matched==3 and ns.GetFarmMailVisit().collected==15)
 local baselines, lastSend, lastPickup = {}, 0, 0
 for _, row in ipairs(ns.GetBankMailTransfers()) do
     if row.itemID == 301 then

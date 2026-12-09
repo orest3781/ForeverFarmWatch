@@ -321,7 +321,7 @@ UnitLevel = function() return 36 end
 C_Timer.NewTicker = function() return {Cancel=function() end} end
 SlashCmdList = {}
 for _, name in ipairs({"Prices","SalesSources","VendorFarms","Opportunities","EventRoutes","FarmRoutes","FarmLocation","Yield","YieldLeveling",
-    "YieldHighLevel","Levels","YieldDetail","RunPayouts","FarmWatch","BankMailDraft","BankMailView","RunJournal","NextFarmView","FarmHome"}) do
+    "YieldHighLevel","Levels","YieldDetail","RunPayouts","FarmWatch","BankMailDraft","MailReview","BankMailView","RunJournal","NextFarmView","FarmHome"}) do
     assert(loadfile(name..".lua"))("ForeverFarmWatch",ns)
 end
 local recorded, tracked
@@ -523,6 +523,47 @@ assert(ForeverFarmWatchPayoutFrame.actual.text=="0c")
 cash.net,cash.knownNet = nil,-40
 local rate, state = ns.FarmPayoutRate(cash,1200)
 assert(rate==-120 and state=="Confirmed portion")
+
+-- Navigate a real grouped letter from the compact card, then drill into a
+-- receipt owned by another character and return to the original letter list.
+do
+    local oldAccount,oldOptions,oldSettle = ns.GetFarmBankAccount,ns.GetBankDraftOptions,ns.GetFarmRunSettlements
+    local oldTransfers,oldVisible,oldOpen = ns.GetBankMailTransfers,ns.IsFarmLetterVisible,ns.OpenRunPayouts
+    local account = {characters={farmer={name="Scathe",runs={saved}},bank={name="Seethe",runs={}}},
+        mail={parcels={{id=1,sentAt=1700000040}}}}
+    local seller = {soldUnits=1,auctionCopper=300,vendorCopper=0,lostDeposits=5}
+    local run = {owner="farmer",runID=1,items={{itemID=3182,bankSellers={bank=seller}}}}
+    ns.GetFarmBankAccount=function() return account,"bank" end
+    ns.GetBankDraftOptions=function() return {self=true,name="Seethe",minimum=75} end
+    ns.IsFarmLetterVisible=function() return false end
+    ns.GetBankMailTransfers=function() return {
+        {sentOrder=1,itemID=3182,itemString="i:3182",name="Spider's Silk",quantity=2,key="a",from="farmer",to="bank"}} end
+    ns.GetFarmRunSettlements=function() return {mailSources={a={{run=run,count=2}}}} end
+    ns.HideFarmWorkspace()
+    assert(summary.mail:IsShown() and summary.mail.text=="1 letter needs review" and summary.mailTab=="attention")
+    summary.mail.scripts.OnClick()
+    local mail = pages.mail
+    assert(mail.rows[1].title.text=="Scathe → Seethe" and mail.rows[1].right.text=="Pickup unverified")
+    mail.rows[1].scripts.OnClick(mail.rows[1])
+    assert(mail.back:IsShown() and mail.rows[1].right.text=="Open run payout")
+    assert(mail.rows[1].middleDetail.text:find("1 sold by Seethe",1,true))
+    local opened
+    ns.OpenRunPayouts=function(report,owner) assert(report==saved and owner=="farmer"); opened=true end
+    mail.rows[1].scripts.OnClick(mail.rows[1])
+    assert(opened)
+    mail.back.scripts.OnClick()
+    assert(not mail.back:IsShown() and mail.rows[1].right.text=="Pickup unverified")
+    local oldPrepared=ns.GetPreparedFarmMailPreview
+    ns.GetPreparedFarmMailPreview=function() return {to="Seethe",queue={{}},minimum=75,review={
+        {name="Heavy Stone",itemID=2838,count=5,action="Keep",reason="Reserved for Darkmoon",basis="TSM region",rate=0.8}}} end
+    ns.OpenFarmBankMail("draft")
+    assert(mail.description.text:find("Prepared for Seethe",1,true) and mail.rows[1].middleDetail.text=="Reserved for Darkmoon")
+    assert(mail.rows[1].right.text=="80%" and mail.rows[1].rightDetail.text=="TSM region")
+    ns.GetPreparedFarmMailPreview=oldPrepared
+    ns.GetFarmBankAccount,ns.GetBankDraftOptions,ns.GetFarmRunSettlements=oldAccount,oldOptions,oldSettle
+    ns.GetBankMailTransfers,ns.IsFarmLetterVisible,ns.OpenRunPayouts=oldTransfers,oldVisible,oldOpen
+    ns.OpenFarmBankMail("runs")
+end
 
 -- Open the real selling page from the sidebar, exercise paging and refresh the data.
 assert(loadfile("WhatSellsView.lua"))("ForeverFarmWatch", ns)

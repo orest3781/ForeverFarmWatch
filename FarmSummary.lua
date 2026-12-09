@@ -67,13 +67,22 @@ end
 
 function ns.UpdateFarmSummaryRun(run)
     if not card or not card:IsVisible() then return end
-    card:SetHeight(run and 156 or 98)
+    card:SetHeight((run and 156 or 98) + (card.mailTab and 24 or 0))
     card.divider:SetShown(run ~= nil)
     card.runName:SetText(run and run.name or "")
     card.runStats:SetText(run and ("%s  ·  %d kills  ·  %d looted"):format(ns.FormatRunTime(run.elapsed), run.allKills, run.totalUnits) or "")
     local rate = run and run.grossKnownPerHour
     local value = rate and ns.FormatMoney(math.floor(rate + 0.5)) or "—"
     card.runRate:SetText(run and ("Loot value / hr   " .. (rate and run.unknownItems > 0 and "≥ " or "") .. value) or "")
+end
+
+function ns.RefreshFarmSummaryMail()
+    if not card or not card:IsVisible() or not ns.GetFarmMailShortcut then return end
+    local caption, tab, pending = ns.GetFarmMailShortcut()
+    card.mailTab, card.mailPending = tab, pending
+    card.mail:SetText(caption)
+    card.mail:SetShown(tab ~= nil)
+    ns.UpdateFarmSummaryRun(ns.GetActiveRouteRun())
 end
 
 local function label(frame, font, x, y, width, align)
@@ -140,24 +149,30 @@ local function create()
     f.runName = label(f, "GameFontNormal", 13, 102, 243)
     f.runStats = label(f, "GameFontHighlightSmall", 13, 121, 243)
     f.runRate = label(f, "GameFontHighlightSmall", 13, 137, 243)
+    f.mail = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+    f.mail:SetPoint("BOTTOMLEFT", 11, 7)
+    f.mail:SetSize(247,20)
+    f.mail:Hide()
+    f.mail:SetScript("OnClick", function() if f.mailTab then ns.OpenFarmBankMail(f.mailTab) end end)
     f:SetScript("OnShow", function(self)
         for _, event in ipairs({"PLAYER_MONEY","BAG_UPDATE_DELAYED","GET_ITEM_INFO_RECEIVED","PLAYER_ENTERING_WORLD","PLAYER_REGEN_ENABLED"}) do
             self:RegisterEvent(event)
         end
         refreshWallet()
         refreshBags()
+        ns.RefreshFarmSummaryMail()
         ns.UpdateFarmSummaryRun(ns.GetActiveRouteRun())
     end)
     f:SetScript("OnHide", function(self) self:UnregisterAllEvents() end)
     f:SetScript("OnEvent", function(_, event, id, success)
         if event == "PLAYER_MONEY" then refreshWallet() return end
-        if event == "GET_ITEM_INFO_RECEIVED" and not (public(success) and pendingItems[public(id)]) then return end
+        if event == "GET_ITEM_INFO_RECEIVED" and not (public(success) and (pendingItems[public(id)] or (f.mailPending and f.mailPending[public(id)]))) then return end
         if event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_REGEN_ENABLED" then refreshWallet() end
         if bagRefreshQueued then return end
         bagRefreshQueued = true
         C_Timer.After(0, function()
             bagRefreshQueued = nil
-            if f:IsVisible() then refreshBags() end
+            if f:IsVisible() then refreshBags(); ns.RefreshFarmSummaryMail() end
         end)
     end)
     return f
