@@ -30,6 +30,10 @@ function methods:SetText(value)
 end
 function methods:GetText() return self.text or "" end
 function methods:SetEnabled(value) self.enabled = value end
+local loginFrames = {}
+function methods:RegisterEvent(event)
+    if event == "PLAYER_LOGIN" then loginFrames[#loginFrames+1] = self end
+end
 function methods:SetBackdrop(value) self.backdrop = value end
 function methods:IsShown() return self.shown end
 function methods:IsVisible() return self.shown and (not self.parent or self.parent:IsVisible()) end
@@ -55,7 +59,12 @@ UIParent:SetSize(480, 285)
 UISpecialFrames = {"OtherAddon"}
 ForeverFarmWatchDB = { workspacePosition = { x = 2500, y = -1400 } }
 local ns = { GetBankSellerIdentity = function() return "owner", "Farmer" end }
+assert(loadfile("Prices.lua"))("ForeverFarmWatch", ns)
+assert(loadfile("Routes.lua"))("ForeverFarmWatch", ns)
 assert(loadfile("FarmWorkspace.lua"))("ForeverFarmWatch", ns)
+ns.GetActiveRouteRun = function() end
+GetMoney = function() return 123456 end
+assert(loadfile("FarmSummary.lua"))("ForeverFarmWatch", ns)
 
 local pages = {}
 ns.CreateFarmHome = function(parent)
@@ -90,9 +99,16 @@ local function assertPage(key)
     end
 end
 
+local prefs = ns.GetCharacterSettings()
+prefs.minimizedFarmPage, prefs.summaryX, prefs.summaryY = "home", 22, 65
+local loginFrame = assert(loginFrames[#loginFrames])
+loginFrame.scripts.OnEvent(loginFrame, "PLAYER_LOGIN")
+assert(ForeverFarmWatchSummaryCard:IsShown() and ForeverFarmWatchSummaryCard.point[1]=="TOP")
+assert(ForeverFarmWatchSummaryCard.point[4]==22 and ForeverFarmWatchSummaryCard.point[5]==65)
 ns.ToggleFarmWorkspace()
 local window = ForeverFarmWatchWorkspace
 assertPage("home")
+assert(not ForeverFarmWatchSummaryCard:IsShown())
 assert(window.source:GetText() == "No auction source")
 Auctionator = {API = {v1 = {GetAuctionPriceByItemID = function() end}}}
 window.scripts.OnEvent(window, "PLAYER_LEVEL_UP", 20)
@@ -129,8 +145,77 @@ ForeverFarmWatchRunFrame:Show()
 _G[UISpecialFrames[2]]:Hide() -- Escape targets the shell.
 assert(not window:IsShown() and not ForeverFarmWatchPayoutFrame:IsShown() and not ForeverFarmWatchRunFrame:IsShown())
 for _, frame in pairs(pages) do assert(not frame:IsShown()) end
+local summary = assert(ForeverFarmWatchSummaryCard)
+assert(summary:IsShown() and summary.gold.text == "12g 34s 56c" and summary.gray.text == "Pending")
+assert(ns.GetCharacterSettings().minimizedFarmPage == "mail")
 ns.ToggleFarmWorkspace()
 assertPage("mail")
+assert(not summary:IsShown() and not ns.GetCharacterSettings().minimizedFarmPage)
+
+-- A carried gray stack, a temporarily uncached drop, a no-value gray and a green.
+-- Bank bag 5 and the keyring are deliberately outside the range of this character's bags.
+do
+    local scanCount, price, wallet = 0, nil, 123456
+    local rows = {{itemID=1001, quality=0, stackCount=3}, {itemID=1002, quality=0, stackCount=2},
+        {itemID=1003, quality=0, stackCount=7, hasNoValue=true}, {itemID=1004, quality=2, stackCount=10}}
+    local run = {name="Cave Yeti", elapsed=60, allKills=4, totalUnits=3, grossKnownPerHour=45000, unknownItems=1}
+    ns.GetActiveRouteRun = function() return run end
+    ns.FormatRunTime = function() return "1:00" end
+    GetMoney = function() return wallet end
+    C_Item = {GetItemInfo=function(id)
+        assert(id==1001 or id==1002, "Only potentially valuable gray stacks need item info")
+        local value = id==1001 and 426 or price
+        return "Gray drop", nil, 0, nil, nil, nil, nil, nil, nil, nil, value
+    end}
+    C_Container = {
+        GetContainerNumSlots=function(bag) assert(bag>=0 and bag<=4); return bag==0 and 16 or 0 end,
+        GetContainerNumFreeSlots=function() return 16-#rows end,
+        GetContainerItemInfo=function(_,slot) scanCount=scanCount+1; return rows[slot] end,
+    }
+    local callbacks={}
+    C_Timer = {After=function(_, cb) callbacks[#callbacks+1]=cb end}
+    ns.ToggleFarmWorkspace()
+    assert(summary.gray.text=="≥ 12s 78c" and summary.space.text=="12 / 16 free")
+    summary.GetCenter = function() return 105, 48 end
+    summary.GetTop = function() return 126 end
+    UIParent.GetCenter = function() return 160, 105 end
+    summary.scripts.OnDragStop(summary)
+    assert(prefs.summaryX==-55 and prefs.summaryY==21 and ns.GetCharacterSettings().minimizedFarmPage=="mail")
+    assert(summary.runName.text=="Cave Yeti" and summary.runStats.text=="1:00  ·  4 kills  ·  3 looted")
+    assert(summary.runRate.text=="Loot value / hr   ≥ 4g 50s 00c")
+    local scans = scanCount
+    wallet = 140000
+    summary.scripts.OnEvent(summary,"PLAYER_MONEY")
+    ns.UpdateFarmSummaryRun(run)
+    assert(summary.gold.text=="14g 00s 00c" and scanCount==scans)
+    summary.scripts.OnEvent(summary,"GET_ITEM_INFO_RECEIVED",9999,true)
+    assert(#callbacks==0)
+    price=61
+    summary.scripts.OnEvent(summary,"GET_ITEM_INFO_RECEIVED",1002,true)
+    summary.scripts.OnEvent(summary,"BAG_UPDATE_DELAYED")
+    assert(#callbacks==1)
+    table.remove(callbacks,1)()
+    assert(summary.gray.text=="14s 00c")
+    rows = {}
+    summary.scripts.OnEvent(summary,"BAG_UPDATE_DELAYED")
+    table.remove(callbacks,1)()
+    assert(summary.gray.text=="0c" and summary.space.text=="16 / 16 free")
+    run=nil
+    ns.UpdateFarmSummaryRun(run)
+    assert(summary.runName.text=="" and not summary.divider:IsShown() and summary.height==98)
+    summary.scripts.OnEvent(summary,"BAG_UPDATE_DELAYED")
+    summary.open.scripts.OnClick()
+    assertPage("mail")
+    scans=scanCount
+    table.remove(callbacks,1)()
+    assert(scanCount==scans and not summary:IsShown())
+    ns.HideFarmWorkspace()
+    summary.close.scripts.OnClick()
+    assert(not summary:IsShown() and not ns.GetCharacterSettings().minimizedFarmPage)
+    ns.ToggleFarmWorkspace()
+    assertPage("mail")
+    C_Item, C_Container = nil, nil
+end
 
 -- Exercise the real Next craft page through the sidebar, including bag updates and opening a material route.
 local dock = ns.DockFarmPanel
@@ -146,7 +231,6 @@ assert(loadfile("Professions.lua"))("ForeverFarmWatch", ns)
 assert(loadfile("NextCraftView.lua"))("ForeverFarmWatch", ns)
 assert(loadfile("RecipeSources.lua"))("ForeverFarmWatch", ns)
 assert(loadfile("RecipeSourcesView.lua"))("ForeverFarmWatch", ns)
-assert(loadfile("Routes.lua"))("ForeverFarmWatch", ns)
 ns.SetCraftPin = function(recipe)
     ns.GetCharacterSettings().craftPin = recipe and {spellID=recipe.s}
     ns.RefreshCraftPinButton()

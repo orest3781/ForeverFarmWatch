@@ -210,10 +210,14 @@ function ns.RefreshRouteRunPayoutIfShown()
     drawReport(ns.GetActiveRouteRun())
 end
 
-local function refresh()
-    local active = ns.GetActiveRouteRun()
+local function drawLive(active)
     drawReport(active)
     if ns.UpdateRunTracker then ns.UpdateRunTracker(active) end
+    if ns.UpdateFarmSummaryRun then ns.UpdateFarmSummaryRun(active) end
+end
+
+local function refresh()
+    drawLive(ns.GetActiveRouteRun())
 end
 
 function ns.OnRouteRunChanged()
@@ -225,8 +229,7 @@ function ns.OnRouteRunChanged()
         ticker:Cancel()
         ticker = nil
     end
-    drawReport(active)
-    if ns.UpdateRunTracker then ns.UpdateRunTracker(active) end
+    drawLive(active)
 end
 
 local function toggleRun(overrideWait)

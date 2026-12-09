@@ -168,6 +168,7 @@ local function createWindow()
     window.nav = nav
     table.insert(UISpecialFrames, window:GetName())
     window:SetScript("OnShow", function(self)
+        ns.SetFarmSummaryPage(nil)
         position()
         updateHeader()
         self:RegisterEvent("PLAYER_LEVEL_UP")
@@ -182,6 +183,7 @@ local function createWindow()
         if self:IsShown() then return end -- UIParent can temporarily hide the entire interface.
         for _, page in pairs(pages) do page:Hide() end
         hideDetails()
+        ns.SetFarmSummaryPage(activePage or "home")
     end)
 end
 
@@ -256,5 +258,5 @@ end
 
 function ns.ToggleFarmWorkspace()
     if window and window:IsShown() then window:Hide()
-    else ns.OpenFarmWorkspace(activePage or "home") end
+    else ns.OpenFarmWorkspace(activePage or ns.GetCharacterSettings().minimizedFarmPage or "home") end
 end

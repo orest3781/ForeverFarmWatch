@@ -10,6 +10,8 @@ Enable **Forever Farm Watch** in the character-select addon list. In game, open 
 
 ## In game
 
+Closing the dashboard with **X**, **Escape**, or the minimap toggle leaves a movable Farm Watch card. It shows the gold this character carries, the vendor value of gray items in carried bags, and free bag slots. During a run it also shows the camp or route, elapsed time, kills, items looted, and estimated loot value per hour. A **≥** marks a partial value while prices are missing. Drag the card to move it, choose **Open** to return to your last page, or use its **X** to dismiss it. Each character remembers the minimized card across reloads.
+
 **Automatic camps** are on by default per character. Kill three of the same creature in a row near one spot within two minutes and Farm Watch opens a run dated to the first kill. It keeps the opening kills, personal loot and coin, and marks the spot on the zone map when coordinates are available. An armed or manually started route takes priority. Repeated visits to the same camp get separate run receipts.
 
 Open **Home → View loot** while farming to see the item names, quantities and gross loot value per hour. **Finish run**, leaving the camp, logging out, reloading, or three minutes of inactivity saves the run. An idle timeout ends the clock at the last kill or loot. Under **My runs → Run history**, use **Show loot value** for the recorded prices and **Show payouts** for confirmed proceeds. Toggle **Auto camps** in My runs or type `/farmwatch camps off`.
